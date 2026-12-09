@@ -1,0 +1,15 @@
+Subject: First Question List – StockRoom Release 1.0 (BRD & Data Review)
+Hi Karthik,
+We have reviewed the BRD (v1.0), KBM_ITEMMASTER_17NOV.xlsx (6,512 rows), and KBM_document_formats.pdf. Below are our clarifying questions and open points before we lock in our design and data-loading rules: 
+1.	Steel weight & unit rules [BRD Sections 7.7, 11 (Rules 1–3, 5, 8), 14, 15 – Open Point 1 & 4]: When actual weighbridge weight differs from standard weight (by brand/diameter), should stock/conversion follow actual weight or standard weight? Also, how should steel weight be confirmed/recorded on transfers to showrooms or sites that do not have a weighbridge?
+2.	Yard stock units in the Excel file [BRD Sections 7.7, 8, 11 (Rule 1), 15 – Open Point 5]: For steel items in QTY_UK and QTY_KP (and any other site columns), which rows represent KG vs. bundles / pieces? Also, how should we handle negative opening quantities (80 rows in GP, 68 in SC, 69 in SN, 77 in UK, 93 in KP) given Rule R11 ("stock can never go below zero")?
+3.	Unit conversions (ALT_UOM and CONV) [BRD Sections 7.2, 7.7, 8, Annexure B]: Where CONV is populated without ALT_UOM (627 rows) or ALT_UOM is set without CONV (504 rows), what is the conversion direction (e.g., kg per piece vs. pieces per kg, or base unit vs. alt unit)? For example, CEMENT PPC 50KG shows UOM = BAGS, ALT_UOM = KG, CONV = 0.02—should 1 BAG = 50 KG (0.02 bags per kg) be standardized as 50 kg per bag?
+4.	Missing/inconsistent master data (GRP, RATE, HSN, SUPP, BRAND) [BRD Sections 7.2, 7.10, 8, 11 (Rule 4)]: In the sheet, GRP is blank on 1,167 rows, HSN is blank on 946 rows, and RATE is blank/zero on 162/144 rows. Should we leave blank GRP/HSN as null/uncategorized during import, and how should items with RATE = 0 or blank be valued for seconds (50% of cost) and scrap (nil)?
+5.	Store-to-store transfers [BRD Sections 7.5 (R22), 15 – Open Point 2]: Will showrooms be allowed to transfer stock directly to one another, or must transfers go through a yard?
+6.	Tile stocking unit [BRD Section 15 – Open Point 3]: Should tiles be stocked by BOX or SQFT when different boxes of the same item have different coverage?
+7.	Tamil labels on yard screens [BRD Sections 6, 10, 15 – Open Point 6]: Are Tamil labels/terms required in Release 1.0 for the yard desktop, or can they wait for a later release?
+8.	Printed document details [BRD Sections 9, 14 & KBM_document_formats.pdf]: Will you share the final letterhead details and logo file for A4 printing of the Yard Transfer Note and Seconds and Scrap Statement, and should the Yard Transfer Note show both piece count and weight (plus weighbridge slip number) whenever steel is transferred?
+9.	Transfer shortfall closure & issues without POs [BRD Sections 5.2, 7.4, 7.5 (R20), 11 (Rule 5)]: Who is authorized to close an open transfer shortfall once a supervisor note/explanation is added, and can stock issues happen against a typed delivery slip number even if there is no open PO in the system?
+Please let us know your answers when convenient so we can reflect them accurately in our design and data-load plan.
+Thanks,
+Anish Kumar Manna
