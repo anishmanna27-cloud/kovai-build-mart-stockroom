@@ -1,0 +1,93 @@
+// use prisma-8
+
+enum SiteType {
+  SHOWROOM
+  YARD
+}
+
+model Company {
+  id           String              @id @onCreate(uuid())
+  name         String
+  code         String              @unique
+  gstNumber    String?
+  isActive     Boolean             @default(true)
+  createdAt    temporal.CreatedAt
+  updatedAt    temporal.UpdatedAt
+
+  sites        Site[]
+  staffRoles   StaffRole[]
+  itemVariants ItemVariant[]
+
+  @@map("companies")
+}
+
+model Site {
+  id        String              @id @onCreate(uuid())
+  companyId String
+  name      String
+  code      String
+  type      SiteType
+  address   String?
+  city      String              @default("Coimbatore")
+  isActive  Boolean             @default(true)
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  company   Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  locations Location[]
+
+  @@unique([companyId, code])
+  @@map("sites")
+}
+
+model Location {
+  id        String              @id @onCreate(uuid())
+  siteId    String
+  name      String
+  code      String
+  zoneType  String?
+  isActive  Boolean             @default(true)
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  site      Site                @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, code])
+  @@map("locations")
+}
+
+model StaffRole {
+  id          String              @id @onCreate(uuid())
+  companyId   String
+  name        String
+  code        String
+  permissions Json                @default(json`[]`)
+  description String?
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  company     Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, code])
+  @@map("staff_roles")
+}
+
+model ItemVariant {
+  id           String              @id @onCreate(uuid())
+  companyId    String
+  itemCode     String
+  sku          String?
+  name         String
+  category     String?
+  brand        String?
+  unit         String              @default("PCS")
+  reorderLevel Int                 @default(0)
+  isActive     Boolean             @default(true)
+  createdAt    temporal.CreatedAt
+  updatedAt    temporal.UpdatedAt
+
+  company      Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, itemCode])
+  @@map("item_variants")
+}
