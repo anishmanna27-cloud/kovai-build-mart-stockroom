@@ -1,16 +1,15 @@
 // use prisma-8
-
 enum SiteType {
   SHOWROOM
   YARD
 }
 
 model Company {
-  id           String              @id @onCreate(uuid())
+  id           String             @id @onCreate(uuid())
   name         String
-  code         String              @unique
+  code         String             @unique
   gstNumber    String?
-  isActive     Boolean             @default(true)
+  isActive     Boolean            @default(true)
   createdAt    temporal.CreatedAt
   updatedAt    temporal.UpdatedAt
 
@@ -22,72 +21,89 @@ model Company {
 }
 
 model Site {
-  id        String              @id @onCreate(uuid())
-  companyId String
-  name      String
-  code      String
-  type      SiteType
-  address   String?
-  city      String              @default("Coimbatore")
-  isActive  Boolean             @default(true)
-  createdAt temporal.CreatedAt
-  updatedAt temporal.UpdatedAt
+  id             String             @id @onCreate(uuid())
+  companyId      String
+  name           String
+  code           String
+  type           SiteType
+  address        String?
+  city           String             @default("Coimbatore")
+  isActive       Boolean            @default(true)
+  createdAt      temporal.CreatedAt
+  updatedAt      temporal.UpdatedAt
 
-  company   Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  locations Location[]
+  company        Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  locations      Location[]
+  stockMovements StockMovement[]
 
   @@unique([companyId, code])
   @@map("sites")
 }
 
 model Location {
-  id        String              @id @onCreate(uuid())
+  id        String             @id @onCreate(uuid())
   siteId    String
   name      String
   code      String
   zoneType  String?
-  isActive  Boolean             @default(true)
+  isActive  Boolean            @default(true)
   createdAt temporal.CreatedAt
   updatedAt temporal.UpdatedAt
 
-  site      Site                @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  site      Site               @relation(fields: [siteId], references: [id], onDelete: Cascade)
 
   @@unique([siteId, code])
   @@map("locations")
 }
 
 model StaffRole {
-  id          String              @id @onCreate(uuid())
+  id          String             @id @onCreate(uuid())
   companyId   String
   name        String
   code        String
-  permissions Json                @default(json`[]`)
+  permissions Json               @default(json`[]`)
   description String?
   createdAt   temporal.CreatedAt
   updatedAt   temporal.UpdatedAt
 
-  company     Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company     Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@unique([companyId, code])
   @@map("staff_roles")
 }
 
 model ItemVariant {
-  id           String              @id @onCreate(uuid())
-  companyId    String
-  itemCode     String
-  sku          String?
-  name         String
-  category     String?
-  brand        String?
-  unit         String              @default("PCS")
-  reorderLevel Int                 @default(0)
-  isActive     Boolean             @default(true)
-  createdAt    temporal.CreatedAt
-  updatedAt    temporal.UpdatedAt
+  id             String             @id @onCreate(uuid())
+  companyId      String
+  itemCode       String
+  sku            String?
+  name           String
+  category       String?
+  brand          String?
+  unit           String             @default("PCS")
+  reorderLevel   Int                @default(0)
+  isActive       Boolean            @default(true)
+  createdAt      temporal.CreatedAt
+  updatedAt      temporal.UpdatedAt
+  stockMovements StockMovement[]
 
-  company      Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company        Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@unique([companyId, itemCode])
   @@map("item_variants")
+}
+
+model StockMovement {
+  id            String             @id @onCreate(uuid())
+  itemVariantId String
+  siteId        String
+  quantity      Decimal
+  actorId       String
+  createdAt     temporal.CreatedAt
+
+  itemVariant   ItemVariant        @relation(fields: [itemVariantId], references: [id], onDelete: Restrict)
+  site          Site               @relation(fields: [siteId], references: [id], onDelete: Restrict)
+
+  @@index([itemVariantId, siteId])
+  @@map("stock_movements")
 }

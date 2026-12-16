@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'5043e32d7137602b3aae44e8b37645b602a82f4383c99d367fc748a7a19daeaa'>;
+  StorageHashBase<'3200fe4722032cc763969425675608678cdb4c0070aeacc1815de450e2da20d3'>;
 export type ExecutionHash =
-  ExecutionHashBase<'ab4b09c2534632d20cf083ca6121d3cd593958e14de1d636b13c1529781c04d2'>;
+  ExecutionHashBase<'8a22c5076736e2eccc70bca60615a51d2152ca480dc6c9ab718a3aa21b3ea28c'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -348,7 +348,8 @@ export namespace Models {
     unit: FieldOutputTypes['public']['ItemVariant']['unit'];
     updatedAt: FieldOutputTypes['public']['ItemVariant']['updatedAt'];
     company: public_Company;
-    readonly [RelationKeys]?: 'company';
+    stockMovements: public_StockMovement[];
+    readonly [RelationKeys]?: 'company' | 'stockMovements';
   };
   export type public_Location = {
     code: FieldOutputTypes['public']['Location']['code'];
@@ -375,7 +376,8 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['Site']['updatedAt'];
     company: public_Company;
     locations: public_Location[];
-    readonly [RelationKeys]?: 'company' | 'locations';
+    stockMovements: public_StockMovement[];
+    readonly [RelationKeys]?: 'company' | 'locations' | 'stockMovements';
   };
   export type public_StaffRole = {
     code: FieldOutputTypes['public']['StaffRole']['code'];
@@ -389,6 +391,17 @@ export namespace Models {
     company: public_Company;
     readonly [RelationKeys]?: 'company';
   };
+  export type public_StockMovement = {
+    actorId: FieldOutputTypes['public']['StockMovement']['actorId'];
+    createdAt: FieldOutputTypes['public']['StockMovement']['createdAt'];
+    id: FieldOutputTypes['public']['StockMovement']['id'];
+    itemVariantId: FieldOutputTypes['public']['StockMovement']['itemVariantId'];
+    quantity: FieldOutputTypes['public']['StockMovement']['quantity'];
+    siteId: FieldOutputTypes['public']['StockMovement']['siteId'];
+    itemVariant: public_ItemVariant;
+    site: public_Site;
+    readonly [RelationKeys]?: 'itemVariant' | 'site';
+  };
 }
 
 export declare const models: {
@@ -398,6 +411,7 @@ export declare const models: {
     Location: Models.public_Location;
     Site: Models.public_Site;
     StaffRole: Models.public_StaffRole;
+    StockMovement: Models.public_StockMovement;
   };
 };
 
@@ -851,6 +865,95 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly stock_movements: {
+              columns: {
+                readonly actorId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly itemVariantId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly quantity: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly siteId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'stock_movements_itemVariantId_idx_6c8876dc';
+                  readonly prefix: 'stock_movements_itemVariantId_idx';
+                  readonly columns: readonly ['itemVariantId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'stock_movements_itemVariantId_siteId_idx_92d0c4cd';
+                  readonly prefix: 'stock_movements_itemVariantId_siteId_idx';
+                  readonly columns: readonly ['itemVariantId', 'siteId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'stock_movements_siteId_idx_cabdc5ab';
+                  readonly prefix: 'stock_movements_siteId_idx';
+                  readonly columns: readonly ['siteId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'stock_movements';
+                    readonly columns: readonly ['itemVariantId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'item_variants';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'stock_movements';
+                    readonly columns: readonly ['siteId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'sites';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
           };
           readonly valueSet: {
             readonly SiteType: {
@@ -878,6 +981,10 @@ type ContractBase = Omit<
     readonly staff_roles: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'StaffRole';
+    };
+    readonly stock_movements: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'StockMovement';
     };
   };
   readonly domain: {
@@ -1039,6 +1146,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['companyId'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly stockMovements: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StockMovement';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['itemVariantId'];
                 };
               };
             };
@@ -1205,6 +1323,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['siteId'];
                 };
               };
+              readonly stockMovements: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StockMovement';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['siteId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'sites';
@@ -1292,6 +1421,73 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly permissions: { readonly column: 'permissions' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly StockMovement: {
+            readonly fields: {
+              readonly actorId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly itemVariantId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly quantity: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
+              readonly siteId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly itemVariant: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ItemVariant';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['itemVariantId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly site: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Site' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['siteId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'stock_movements';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly actorId: { readonly column: 'actorId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly itemVariantId: { readonly column: 'itemVariantId' };
+                readonly quantity: { readonly column: 'quantity' };
+                readonly siteId: { readonly column: 'siteId' };
               };
             };
           };
@@ -1523,6 +1719,26 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'staff_roles';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'stock_movements';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'stock_movements';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },
