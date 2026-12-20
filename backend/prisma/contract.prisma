@@ -35,6 +35,7 @@ model Site {
   company        Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
   locations      Location[]
   stockMovements StockMovement[]
+  purchaseOrders PurchaseOrder[]
 
   @@unique([companyId, code])
   @@map("sites")
@@ -73,21 +74,22 @@ model StaffRole {
 }
 
 model ItemVariant {
-  id             String             @id @onCreate(uuid())
-  companyId      String
-  itemCode       String
-  sku            String?
-  name           String
-  category       String?
-  brand          String?
-  unit           String             @default("PCS")
-  reorderLevel   Int                @default(0)
-  isActive       Boolean            @default(true)
-  createdAt      temporal.CreatedAt
-  updatedAt      temporal.UpdatedAt
-  stockMovements StockMovement[]
+  id                 String              @id @onCreate(uuid())
+  companyId          String
+  itemCode           String
+  sku                String?
+  name               String
+  category           String?
+  brand              String?
+  unit               String              @default("PCS")
+  reorderLevel       Int                 @default(0)
+  isActive           Boolean             @default(true)
+  createdAt          temporal.CreatedAt
+  updatedAt          temporal.UpdatedAt
+  stockMovements     StockMovement[]
+  purchaseOrderLines PurchaseOrderLine[]
 
-  company        Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company            Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@unique([companyId, itemCode])
   @@map("item_variants")
@@ -103,7 +105,55 @@ model StockMovement {
 
   itemVariant   ItemVariant        @relation(fields: [itemVariantId], references: [id], onDelete: Restrict)
   site          Site               @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  receipt       Receipt?
 
   @@index([itemVariantId, siteId])
   @@map("stock_movements")
+}
+
+model PurchaseOrder {
+  id           String              @id @onCreate(uuid())
+  poNumber     String
+  supplierName String
+  siteId       String
+  createdAt    temporal.CreatedAt
+
+  site         Site                @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lines        PurchaseOrderLine[]
+
+  @@unique([siteId, poNumber])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderLine {
+  id               String                           @id @onCreate(uuid())
+  purchaseOrderId  String
+  itemVariantId    String
+  orderedQuantity  Decimal(precision: 18, scale: 3)
+  receivedQuantity Decimal(precision: 18, scale: 3) @default(0)
+
+  purchaseOrder    PurchaseOrder                    @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  itemVariant      ItemVariant                      @relation(fields: [itemVariantId], references: [id], onDelete: Restrict)
+  receipts         Receipt[]
+
+  @@index([purchaseOrderId])
+  @@map("purchase_order_lines")
+}
+
+model Receipt {
+  id                    String                            @id @onCreate(uuid())
+  purchaseOrderLineId   String
+  stockMovementId       String                            @unique
+  quantity              Decimal(precision: 18, scale: 3)
+  actorId               String
+  weighbridgeSlipNumber String?
+  grossWeight           Decimal(precision: 18, scale: 3)?
+  tareWeight            Decimal(precision: 18, scale: 3)?
+  netWeight             Decimal(precision: 18, scale: 3)?
+  createdAt             temporal.CreatedAt
+
+  purchaseOrderLine     PurchaseOrderLine                 @relation(fields: [purchaseOrderLineId], references: [id], onDelete: Restrict)
+  stockMovement         StockMovement                     @relation(fields: [stockMovementId], references: [id], onDelete: Restrict)
+
+  @@map("receipts")
 }
