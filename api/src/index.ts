@@ -54,6 +54,15 @@ app.post("/stock-movements", async (req, res) => {
 });
 
 app.get("/stock-on-hand", async (req, res) => {
+  const origin = req.get("Origin");
+  res.vary("Origin");
+  if (origin && [
+    "https://stockroom-staging-web-xi8j.onrender.com",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+  ].includes(origin)) {
+    res.set("Access-Control-Allow-Origin", origin);
+  }
   const { itemVariantId, siteId } = req.query;
 
   if (

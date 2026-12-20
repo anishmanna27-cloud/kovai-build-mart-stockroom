@@ -1,68 +1,17 @@
-:root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-a:hover {
-  color: #535bf2;
-}
-
-body {
-  margin: 0;
-  display: flex;
-  place-items: center;
-  min-width: 320px;
-  min-height: 100vh;
-}
-
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
-}
-
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: #1a1a1a;
-  cursor: pointer;
-  transition: border-color 0.25s;
-}
-button:hover {
-  border-color: #646cff;
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
-}
+* { box-sizing: border-box }
+body { margin: 0; background: #f2f6f7; color: #142f3a; font: 16px/1.5 system-ui, sans-serif }
+main { width: min(640px, 92%); margin: 7vh auto }
+header { display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 22px }
+span, p { color: #506570; font-weight: 400 }
+span { font-size: 14px }
+section { background: white; margin-top: 24px; padding: clamp(20px, 5vw, 44px); border: 1px solid #dbe4e6; border-radius: 18px }
+h1 { margin: 0; letter-spacing: -.04em }
+p { margin: 6px 0 24px }
+label { display: block; font-size: 14px; font-weight: 600 }
+input, button { display: block; font: inherit; width: 100%; padding: 12px; border-radius: 8px }
+input { border: 1px solid #a8b9c1; margin: 6px 0 18px; font-weight: 400 }
+button { background: #006458; color: white; cursor: pointer; border: none; font-weight: 600 }
+button:disabled { opacity: .7; cursor: wait }
+article { margin-top: 24px; padding: 20px; background: #e5f7f1; color: #09554b; border-radius: 10px }
+strong { display: block; font-size: 36px; overflow-wrap: anywhere }
+.error { color: #a32828; margin: 18px 0 0 }
