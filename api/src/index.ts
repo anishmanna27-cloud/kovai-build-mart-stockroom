@@ -2,7 +2,7 @@ import express from "express";
 import { db, contract } from "./db.js";
 const app = express();
 app.use(express.json());
-const port = 3000;
+const port = Number(process.env.PORT || 3000);
 app.get("/health", (_req, res) => res.json({ status: "ok" }));
 app.get("/db/health", async (_req, res) => {
   try {
@@ -18,8 +18,8 @@ app.get("/db/health", async (_req, res) => {
     });
   }
 });
-app.listen(port, "127.0.0.1", () =>
-  console.log("StockRoom API running at http://127.0.0.1:" + port),
+app.listen(port, "0.0.0.0", () =>
+  console.log(`StockRoom API running on port ${port}`),
 );
 
 app.post("/stock-movements", async (req, res) => {
@@ -267,9 +267,9 @@ app.get("/api/v1/purchase-orders/:id", async (req, res) => {
     return;
   }
 
-  const lines = await db.orm.public.PurchaseOrderLine
-    .where({ purchaseOrderId: order.id })
-    .all();
+  const lines = await db.orm.public.PurchaseOrderLine.where({
+    purchaseOrderId: order.id,
+  }).all();
 
   res.json({
     purchaseOrder: order,
@@ -277,7 +277,7 @@ app.get("/api/v1/purchase-orders/:id", async (req, res) => {
       ...line,
       remainingQuantity: fromMilliUnits(
         toMilliUnits(line.orderedQuantity) -
-        toMilliUnits(line.receivedQuantity)
+          toMilliUnits(line.receivedQuantity),
       ),
     })),
   });
