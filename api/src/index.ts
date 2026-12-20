@@ -7,7 +7,9 @@ app.get("/health", (_req, res) => res.json({ status: "ok" }));
 app.get("/db/health", async (_req, res) => {
   try {
     const dbKeys = Object.keys(db);
-    const contractModels = Object.keys(contract.domain.namespaces.public.models);
+    const contractModels = Object.keys(
+      contract.domain.namespaces.public.models,
+    );
     res.json({ status: "debug", dbKeys, contractModels });
   } catch (err) {
     res.status(500).json({
@@ -75,5 +77,208 @@ app.get("/stock-on-hand", async (req, res) => {
     itemVariantId,
     siteId,
     stockOnHand: result.stockOnHand ?? "0",
+  });
+});
+
+app.post("/api/v1/purchase-orders", async (req, res) => {
+  const { poNumber, supplierName, siteId, lines } = req.body ?? {};
+
+  if (
+    typeof poNumber !== "string" ||
+    !poNumber.trim() ||
+    typeof supplierName !== "string" ||
+    !supplierName.trim() ||
+    typeof siteId !== "string" ||
+    !siteId.trim() ||
+    !Array.isArray(lines) ||
+    lines.length === 0
+  ) {
+    res.status(400).json({ error: "Invalid purchase order details" });
+    return;
+  }
+
+  for (const line of lines) {
+    if (
+      !line ||
+      typeof line.itemVariantId !== "string" ||
+      !line.itemVariantId.trim() ||
+      typeof line.orderedQuantity !== "string" ||
+      !/^\d{1,15}(?:\.\d{1,3})?$/.test(line.orderedQuantity) ||
+      !/[1-9]/.test(line.orderedQuantity)
+    ) {
+      res.status(400).json({ error: "Invalid purchase order line" });
+      return;
+    }
+  }
+
+  const site = await db.orm.public.Site.first({ id: siteId });
+
+  if (!site) {
+    res.status(404).json({ error: "Site not found" });
+    return;
+  }
+
+  for (const line of lines) {
+    const item = await db.orm.public.ItemVariant.first({
+      id: line.itemVariantId,
+    });
+
+    if (!item || item.companyId !== site.companyId) {
+      res.status(404).json({ error: "Item variant not found" });
+      return;
+    }
+  }
+
+  const result = await db.transaction(async (tx) => {
+    const purchaseOrder = await tx.orm.public.PurchaseOrder.create({
+      poNumber,
+      supplierName,
+      siteId,
+    });
+
+    const orderLines = [];
+
+    for (const line of lines) {
+      const orderLine = await tx.orm.public.PurchaseOrderLine.create({
+        purchaseOrderId: purchaseOrder.id,
+        itemVariantId: line.itemVariantId,
+        orderedQuantity: line.orderedQuantity,
+      });
+
+      orderLines.push(orderLine);
+    }
+
+    return { purchaseOrder, lines: orderLines };
+  });
+
+  res.status(201).json(result);
+});
+
+function toMilliUnits(quantity: string): bigint {
+  const [whole = "0", fraction = ""] = quantity.split(".");
+  return BigInt(whole) * 1000n + BigInt(fraction.padEnd(3, "0"));
+}
+
+function fromMilliUnits(quantity: bigint): string {
+  return `${quantity / 1000n}.${(quantity % 1000n)
+    .toString()
+    .padStart(3, "0")}`;
+}
+
+app.post("/api/v1/receipts", async (req, res) => {
+  const { purchaseOrderLineId, quantity, actorId } = req.body ?? {};
+
+  if (
+    typeof purchaseOrderLineId !== "string" ||
+    !purchaseOrderLineId.trim() ||
+    typeof actorId !== "string" ||
+    !actorId.trim() ||
+    typeof quantity !== "string" ||
+    !/^\d{1,15}(?:\.\d{1,3})?$/.test(quantity) ||
+    !/[1-9]/.test(quantity)
+  ) {
+    res.status(400).json({ error: "Invalid receipt details" });
+    return;
+  }
+
+  const result = await db.transaction(async (tx) => {
+    const line = await tx.orm.public.PurchaseOrderLine.where({
+      id: purchaseOrderLineId,
+    })
+      .forUpdate()
+      .first();
+
+    if (!line) {
+      return {
+        status: 404,
+        body: { error: "Purchase order line not found" },
+      };
+    }
+
+    const ordered = toMilliUnits(line.orderedQuantity);
+    const received = toMilliUnits(line.receivedQuantity);
+    const receiving = toMilliUnits(quantity);
+    const remaining = ordered - received;
+
+    if (receiving > remaining) {
+      return {
+        status: 409,
+        body: {
+          error: "Receipt exceeds ordered quantity",
+          remainingQuantity: fromMilliUnits(remaining),
+        },
+      };
+    }
+
+    const order = await tx.orm.public.PurchaseOrder.first({
+      id: line.purchaseOrderId,
+    });
+
+    if (!order) {
+      return {
+        status: 404,
+        body: { error: "Purchase order not found" },
+      };
+    }
+
+    const movement = await tx.orm.public.StockMovement.create({
+      itemVariantId: line.itemVariantId,
+      siteId: order.siteId,
+      quantity,
+      actorId,
+    });
+
+    const receipt = await tx.orm.public.Receipt.create({
+      purchaseOrderLineId,
+      stockMovementId: movement.id,
+      quantity,
+      actorId,
+    });
+
+    const totalReceived = received + receiving;
+
+    await tx.orm.public.PurchaseOrderLine.where({
+      id: purchaseOrderLineId,
+    }).update({
+      receivedQuantity: fromMilliUnits(totalReceived),
+    });
+
+    return {
+      status: 201,
+      body: {
+        receipt,
+        orderedQuantity: fromMilliUnits(ordered),
+        receivedQuantity: fromMilliUnits(totalReceived),
+        remainingQuantity: fromMilliUnits(ordered - totalReceived),
+      },
+    };
+  });
+
+  res.status(result.status).json(result.body);
+});
+
+app.get("/api/v1/purchase-orders/:id", async (req, res) => {
+  const order = await db.orm.public.PurchaseOrder.first({
+    id: req.params.id,
+  });
+
+  if (!order) {
+    res.status(404).json({ error: "Purchase order not found" });
+    return;
+  }
+
+  const lines = await db.orm.public.PurchaseOrderLine
+    .where({ purchaseOrderId: order.id })
+    .all();
+
+  res.json({
+    purchaseOrder: order,
+    lines: lines.map((line) => ({
+      ...line,
+      remainingQuantity: fromMilliUnits(
+        toMilliUnits(line.orderedQuantity) -
+        toMilliUnits(line.receivedQuantity)
+      ),
+    })),
   });
 });

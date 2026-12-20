@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "tsx --test src/stock-movements.test.ts",
+    "test": "tsx --test src/stock-movements.test.ts src/purchase-order-receiving.test.ts",
     "dev": "tsx watch src/index.ts"
   },
   "keywords": [],
