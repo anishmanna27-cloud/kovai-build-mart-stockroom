@@ -63,6 +63,11 @@ app.get("/stock-on-hand", async (req, res) => {
   ].includes(origin)) {
     res.set("Access-Control-Allow-Origin", origin);
   }
+  const callerCompanyId = req.get("x-company-id");
+  if (typeof callerCompanyId !== "string" || !callerCompanyId.trim()) {
+    res.status(401).json({ error: "x-company-id header is required" });
+    return;
+  }
   const { itemVariantId, siteId } = req.query;
 
   if (
@@ -75,6 +80,11 @@ app.get("/stock-on-hand", async (req, res) => {
     return;
   }
 
+  const site = await db.orm.public.Site.first({ id: siteId });
+  if (!site) { res.status(404).json({ error: "Site not found" }); return; }
+  if (site.companyId !== callerCompanyId.trim()) { res.status(403).json({ error: "Forbidden" }); return; }
+  const item = await db.orm.public.ItemVariant.first({ id: itemVariantId });
+  if (!item || item.companyId !== site.companyId) { res.status(404).json({ error: "Item variant not found" }); return; }
   const result = await db.orm.public.StockMovement.where({
     itemVariantId,
     siteId,
