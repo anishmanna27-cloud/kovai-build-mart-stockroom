@@ -15,3 +15,9 @@ button:disabled { opacity: .7; cursor: wait }
 article { margin-top: 24px; padding: 20px; background: #e5f7f1; color: #09554b; border-radius: 10px }
 strong { display: block; font-size: 36px; overflow-wrap: anywhere }
 .error { color: #a32828; margin: 18px 0 0 }
+.transfer-line { margin: 12px 0; padding: 12px; border: 1px solid #dbe4e6; border-radius: 8px }
+.secondary { background: #eef4f4; color: #164b48; border: 1px solid #c9dbdb; margin-bottom: 12px }
+.transfer-record { border: 1px solid #dbe4e6; border-radius: 10px; padding: 16px; margin: 12px 0; overflow-wrap: anywhere }
+.transfer-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px }
+.transfer-item { margin: 12px 0; padding: 8px 0; border-bottom: 1px solid #dbe4e6; font-size: 14px }
+h2 { margin-top: 28px; font-size: 20px }

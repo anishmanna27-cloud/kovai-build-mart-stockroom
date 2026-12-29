@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'6167744e79da5f0f4e8902a8b5fcc7fe9c818e6c8421e2235c1c70df46ddfff8'>;
+  StorageHashBase<'ade017318d625efc20290212ab6e8f90acf4146746ab5472b1acbc1c82fc1b94'>;
 export type ExecutionHash =
-  ExecutionHashBase<'c70ea64005c63f0ee51de1655eabb33052379c421ca502d6bf6d63afab9865f8'>;
+  ExecutionHashBase<'00ee6e33c2cc16230f1f5415c05f6827a86731abc5b88f031824b057289560dc'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -279,6 +279,12 @@ type FieldTypeOverrides = {
           readonly input: 'SHOWROOM' | 'YARD';
         };
       };
+      readonly Transfer: {
+        readonly status: {
+          readonly output: 'DRAFT' | 'DISPATCHED' | 'RECEIVED';
+          readonly input: 'DRAFT' | 'DISPATCHED' | 'RECEIVED';
+        };
+      };
     };
   };
 };
@@ -302,6 +308,12 @@ type ColumnTypeOverrides = {
   readonly public: {
     readonly sites: {
       readonly type: { readonly output: 'SHOWROOM' | 'YARD'; readonly input: 'SHOWROOM' | 'YARD' };
+    };
+    readonly transfers: {
+      readonly status: {
+        readonly output: 'DRAFT' | 'DISPATCHED' | 'RECEIVED';
+        readonly input: 'DRAFT' | 'DISPATCHED' | 'RECEIVED';
+      };
     };
   };
 };
@@ -332,7 +344,8 @@ export namespace Models {
     itemVariants: public_ItemVariant[];
     sites: public_Site[];
     staffRoles: public_StaffRole[];
-    readonly [RelationKeys]?: 'itemVariants' | 'sites' | 'staffRoles';
+    transfers: public_Transfer[];
+    readonly [RelationKeys]?: 'itemVariants' | 'sites' | 'staffRoles' | 'transfers';
   };
   export type public_ItemVariant = {
     brand: FieldOutputTypes['public']['ItemVariant']['brand'];
@@ -350,7 +363,8 @@ export namespace Models {
     company: public_Company;
     purchaseOrderLines: public_PurchaseOrderLine[];
     stockMovements: public_StockMovement[];
-    readonly [RelationKeys]?: 'company' | 'purchaseOrderLines' | 'stockMovements';
+    transferItems: public_TransferItem[];
+    readonly [RelationKeys]?: 'company' | 'purchaseOrderLines' | 'stockMovements' | 'transferItems';
   };
   export type public_Location = {
     code: FieldOutputTypes['public']['Location']['code'];
@@ -412,10 +426,18 @@ export namespace Models {
     type: FieldOutputTypes['public']['Site']['type'];
     updatedAt: FieldOutputTypes['public']['Site']['updatedAt'];
     company: public_Company;
+    incomingTransfers: public_Transfer[];
     locations: public_Location[];
+    outgoingTransfers: public_Transfer[];
     purchaseOrders: public_PurchaseOrder[];
     stockMovements: public_StockMovement[];
-    readonly [RelationKeys]?: 'company' | 'locations' | 'purchaseOrders' | 'stockMovements';
+    readonly [RelationKeys]?:
+      | 'company'
+      | 'incomingTransfers'
+      | 'locations'
+      | 'outgoingTransfers'
+      | 'purchaseOrders'
+      | 'stockMovements';
   };
   export type public_StaffRole = {
     code: FieldOutputTypes['public']['StaffRole']['code'];
@@ -439,7 +461,42 @@ export namespace Models {
     itemVariant: public_ItemVariant;
     receipt: public_Receipt | null;
     site: public_Site;
-    readonly [RelationKeys]?: 'itemVariant' | 'receipt' | 'site';
+    transferIn: public_TransferItem | null;
+    transferOut: public_TransferItem | null;
+    readonly [RelationKeys]?: 'itemVariant' | 'receipt' | 'site' | 'transferIn' | 'transferOut';
+  };
+  export type public_Transfer = {
+    companyId: FieldOutputTypes['public']['Transfer']['companyId'];
+    createdAt: FieldOutputTypes['public']['Transfer']['createdAt'];
+    destinationSiteId: FieldOutputTypes['public']['Transfer']['destinationSiteId'];
+    dispatchedAt: FieldOutputTypes['public']['Transfer']['dispatchedAt'];
+    dispatchedBy: FieldOutputTypes['public']['Transfer']['dispatchedBy'];
+    id: FieldOutputTypes['public']['Transfer']['id'];
+    receivedAt: FieldOutputTypes['public']['Transfer']['receivedAt'];
+    receivedBy: FieldOutputTypes['public']['Transfer']['receivedBy'];
+    sourceSiteId: FieldOutputTypes['public']['Transfer']['sourceSiteId'];
+    status: FieldOutputTypes['public']['Transfer']['status'];
+    transferNumber: FieldOutputTypes['public']['Transfer']['transferNumber'];
+    company: public_Company;
+    destinationSite: public_Site;
+    items: public_TransferItem[];
+    sourceSite: public_Site;
+    readonly [RelationKeys]?: 'company' | 'destinationSite' | 'items' | 'sourceSite';
+  };
+  export type public_TransferItem = {
+    dispatchedQuantity: FieldOutputTypes['public']['TransferItem']['dispatchedQuantity'];
+    id: FieldOutputTypes['public']['TransferItem']['id'];
+    inboundMovementId: FieldOutputTypes['public']['TransferItem']['inboundMovementId'];
+    itemVariantId: FieldOutputTypes['public']['TransferItem']['itemVariantId'];
+    outboundMovementId: FieldOutputTypes['public']['TransferItem']['outboundMovementId'];
+    quantity: FieldOutputTypes['public']['TransferItem']['quantity'];
+    receivedQuantity: FieldOutputTypes['public']['TransferItem']['receivedQuantity'];
+    transferId: FieldOutputTypes['public']['TransferItem']['transferId'];
+    inboundMovement: public_StockMovement | null;
+    itemVariant: public_ItemVariant;
+    outboundMovement: public_StockMovement | null;
+    transfer: public_Transfer;
+    readonly [RelationKeys]?: 'inboundMovement' | 'itemVariant' | 'outboundMovement' | 'transfer';
   };
 }
 
@@ -454,6 +511,8 @@ export declare const models: {
     Site: Models.public_Site;
     StaffRole: Models.public_StaffRole;
     StockMovement: Models.public_StockMovement;
+    Transfer: Models.public_Transfer;
+    TransferItem: Models.public_TransferItem;
   };
 };
 
@@ -1242,11 +1301,291 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly transfer_items: {
+              columns: {
+                readonly dispatchedQuantity: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/numeric@1', '0.000'>;
+                  };
+                  readonly typeParams: { readonly precision: 18; readonly scale: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly inboundMovementId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly itemVariantId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly outboundMovementId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly quantity: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 18; readonly scale: 3 };
+                  readonly many: false;
+                };
+                readonly receivedQuantity: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/numeric@1', '0.000'>;
+                  };
+                  readonly typeParams: { readonly precision: 18; readonly scale: 3 };
+                  readonly many: false;
+                };
+                readonly transferId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['inboundMovementId'] },
+                { readonly columns: readonly ['outboundMovementId'] },
+                { readonly columns: readonly ['transferId', 'itemVariantId'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'transfer_items_itemVariantId_idx_6c8876dc';
+                  readonly prefix: 'transfer_items_itemVariantId_idx';
+                  readonly columns: readonly ['itemVariantId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'transfer_items_transferId_idx_2ecab561';
+                  readonly prefix: 'transfer_items_transferId_idx';
+                  readonly columns: readonly ['transferId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'transfer_items';
+                    readonly columns: readonly ['itemVariantId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'item_variants';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'transfer_items';
+                    readonly columns: readonly ['transferId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'transfers';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'transfer_items';
+                    readonly columns: readonly ['inboundMovementId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'stock_movements';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'transfer_items';
+                    readonly columns: readonly ['outboundMovementId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'stock_movements';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly transfers: {
+              columns: {
+                readonly companyId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly destinationSiteId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly dispatchedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly dispatchedBy: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly receivedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly receivedBy: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly sourceSiteId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'DRAFT'>;
+                  };
+                  readonly many: false;
+                };
+                readonly transferNumber: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['companyId', 'transferNumber'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'transfers_companyId_destinationSiteId_status_idx_f8a36f71';
+                  readonly prefix: 'transfers_companyId_destinationSiteId_status_idx';
+                  readonly columns: readonly ['companyId', 'destinationSiteId', 'status'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'transfers_companyId_idx_33acc5ed';
+                  readonly prefix: 'transfers_companyId_idx';
+                  readonly columns: readonly ['companyId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'transfers_destinationSiteId_idx_f4d971da';
+                  readonly prefix: 'transfers_destinationSiteId_idx';
+                  readonly columns: readonly ['destinationSiteId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'transfers_sourceSiteId_idx_56bd6821';
+                  readonly prefix: 'transfers_sourceSiteId_idx';
+                  readonly columns: readonly ['sourceSiteId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'transfers';
+                    readonly columns: readonly ['companyId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'companies';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'transfers';
+                    readonly columns: readonly ['destinationSiteId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'sites';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'transfers';
+                    readonly columns: readonly ['sourceSiteId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'sites';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
           };
           readonly valueSet: {
             readonly SiteType: {
               readonly kind: 'valueSet';
               readonly values: readonly ['SHOWROOM', 'YARD'];
+            };
+            readonly TransferStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['DRAFT', 'DISPATCHED', 'RECEIVED'];
             };
           };
         };
@@ -1283,6 +1622,11 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'StockMovement';
     };
+    readonly transfer_items: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'TransferItem';
+    };
+    readonly transfers: { readonly namespace: 'public' & NamespaceId; readonly model: 'Transfer' };
   };
   readonly domain: {
     readonly namespaces: {
@@ -1351,6 +1695,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'StaffRole';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['companyId'];
+                };
+              };
+              readonly transfers: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Transfer';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -1460,6 +1815,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'StockMovement';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['itemVariantId'];
+                };
+              };
+              readonly transferItems: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TransferItem';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -1867,6 +2233,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly incomingTransfers: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Transfer';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['destinationSiteId'];
+                };
+              };
               readonly locations: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -1876,6 +2253,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['siteId'];
+                };
+              };
+              readonly outgoingTransfers: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Transfer';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['sourceSiteId'];
                 };
               };
               readonly purchaseOrders: {
@@ -2055,6 +2443,30 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly transferIn: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TransferItem';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['inboundMovementId'];
+                };
+              };
+              readonly transferOut: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TransferItem';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['outboundMovementId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'stock_movements';
@@ -2069,6 +2481,238 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly Transfer: {
+            readonly fields: {
+              readonly companyId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly destinationSiteId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly dispatchedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly dispatchedBy: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly receivedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly receivedBy: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sourceSiteId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly transferNumber: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly company: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Company';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['companyId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly destinationSite: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Site' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['destinationSiteId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly items: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TransferItem';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['transferId'];
+                };
+              };
+              readonly sourceSite: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Site' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['sourceSiteId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'transfers';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly companyId: { readonly column: 'companyId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly destinationSiteId: { readonly column: 'destinationSiteId' };
+                readonly dispatchedAt: { readonly column: 'dispatchedAt' };
+                readonly dispatchedBy: { readonly column: 'dispatchedBy' };
+                readonly id: { readonly column: 'id' };
+                readonly receivedAt: { readonly column: 'receivedAt' };
+                readonly receivedBy: { readonly column: 'receivedBy' };
+                readonly sourceSiteId: { readonly column: 'sourceSiteId' };
+                readonly status: { readonly column: 'status' };
+                readonly transferNumber: { readonly column: 'transferNumber' };
+              };
+            };
+          };
+          readonly TransferItem: {
+            readonly fields: {
+              readonly dispatchedQuantity: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 18; readonly scale: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly inboundMovementId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly itemVariantId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly outboundMovementId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly quantity: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 18; readonly scale: 3 };
+                };
+              };
+              readonly receivedQuantity: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 18; readonly scale: 3 };
+                };
+              };
+              readonly transferId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly inboundMovement: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StockMovement';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['inboundMovementId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly itemVariant: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ItemVariant';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['itemVariantId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly outboundMovement: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StockMovement';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['outboundMovementId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly transfer: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Transfer';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['transferId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'transfer_items';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly dispatchedQuantity: { readonly column: 'dispatchedQuantity' };
+                readonly id: { readonly column: 'id' };
+                readonly inboundMovementId: { readonly column: 'inboundMovementId' };
+                readonly itemVariantId: { readonly column: 'itemVariantId' };
+                readonly outboundMovementId: { readonly column: 'outboundMovementId' };
+                readonly quantity: { readonly column: 'quantity' };
+                readonly receivedQuantity: { readonly column: 'receivedQuantity' };
+                readonly transferId: { readonly column: 'transferId' };
+              };
+            };
+          };
         };
         readonly enum: {
           readonly SiteType: {
@@ -2078,11 +2722,24 @@ type ContractBase = Omit<
               { readonly name: 'YARD'; readonly value: 'YARD' },
             ];
           };
+          readonly TransferStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'DRAFT'; readonly value: 'DRAFT' },
+              { readonly name: 'DISPATCHED'; readonly value: 'DISPATCHED' },
+              { readonly name: 'RECEIVED'; readonly value: 'RECEIVED' },
+            ];
+          };
         };
         readonly enumMemberTypes?: {
           readonly SiteType: readonly [
             { readonly name: 'SHOWROOM'; readonly value: 'SHOWROOM' },
             { readonly name: 'YARD'; readonly value: 'YARD' },
+          ];
+          readonly TransferStatus: readonly [
+            { readonly name: 'DRAFT'; readonly value: 'DRAFT' },
+            { readonly name: 'DISPATCHED'; readonly value: 'DISPATCHED' },
+            { readonly name: 'RECEIVED'; readonly value: 'RECEIVED' },
           ];
         };
       };
@@ -2364,6 +3021,34 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'stock_movements';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'transfer_items';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'transfers';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'transfers';
             readonly field: 'id';
             readonly namespace: 'public';
           };

@@ -39,6 +39,14 @@
     "stock_movements": {
       "model": "StockMovement",
       "namespace": "public"
+    },
+    "transfer_items": {
+      "model": "TransferItem",
+      "namespace": "public"
+    },
+    "transfers": {
+      "model": "Transfer",
+      "namespace": "public"
     }
   },
   "domain": {
@@ -55,6 +63,23 @@
               {
                 "name": "YARD",
                 "value": "YARD"
+              }
+            ]
+          },
+          "TransferStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "DRAFT",
+                "value": "DRAFT"
+              },
+              {
+                "name": "DISPATCHED",
+                "value": "DISPATCHED"
+              },
+              {
+                "name": "RECEIVED",
+                "value": "RECEIVED"
               }
             ]
           }
@@ -161,6 +186,21 @@
                 },
                 "to": {
                   "model": "StaffRole",
+                  "namespace": "public"
+                }
+              },
+              "transfers": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "companyId"
+                  ]
+                },
+                "to": {
+                  "model": "Transfer",
                   "namespace": "public"
                 }
               }
@@ -330,6 +370,21 @@
                 },
                 "to": {
                   "model": "StockMovement",
+                  "namespace": "public"
+                }
+              },
+              "transferItems": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "itemVariantId"
+                  ]
+                },
+                "to": {
+                  "model": "TransferItem",
                   "namespace": "public"
                 }
               }
@@ -969,6 +1024,21 @@
                   "namespace": "public"
                 }
               },
+              "incomingTransfers": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "destinationSiteId"
+                  ]
+                },
+                "to": {
+                  "model": "Transfer",
+                  "namespace": "public"
+                }
+              },
               "locations": {
                 "cardinality": "1:N",
                 "on": {
@@ -981,6 +1051,21 @@
                 },
                 "to": {
                   "model": "Location",
+                  "namespace": "public"
+                }
+              },
+              "outgoingTransfers": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "sourceSiteId"
+                  ]
+                },
+                "to": {
+                  "model": "Transfer",
                   "namespace": "public"
                 }
               },
@@ -1262,6 +1347,38 @@
                   "model": "Site",
                   "namespace": "public"
                 }
+              },
+              "transferIn": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "inboundMovementId"
+                  ]
+                },
+                "to": {
+                  "model": "TransferItem",
+                  "namespace": "public"
+                }
+              },
+              "transferOut": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "outboundMovementId"
+                  ]
+                },
+                "to": {
+                  "model": "TransferItem",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -1287,6 +1404,374 @@
               },
               "namespaceId": "public",
               "table": "stock_movements"
+            }
+          },
+          "Transfer": {
+            "fields": {
+              "companyId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "destinationSiteId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "dispatchedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "dispatchedBy": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "receivedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "receivedBy": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sourceSiteId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "TransferStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "transferNumber": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "company": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "companyId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Company",
+                  "namespace": "public"
+                }
+              },
+              "destinationSite": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "destinationSiteId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Site",
+                  "namespace": "public"
+                }
+              },
+              "items": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "transferId"
+                  ]
+                },
+                "to": {
+                  "model": "TransferItem",
+                  "namespace": "public"
+                }
+              },
+              "sourceSite": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "sourceSiteId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Site",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "companyId": {
+                  "column": "companyId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "destinationSiteId": {
+                  "column": "destinationSiteId"
+                },
+                "dispatchedAt": {
+                  "column": "dispatchedAt"
+                },
+                "dispatchedBy": {
+                  "column": "dispatchedBy"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "receivedAt": {
+                  "column": "receivedAt"
+                },
+                "receivedBy": {
+                  "column": "receivedBy"
+                },
+                "sourceSiteId": {
+                  "column": "sourceSiteId"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "transferNumber": {
+                  "column": "transferNumber"
+                }
+              },
+              "namespaceId": "public",
+              "table": "transfers"
+            }
+          },
+          "TransferItem": {
+            "fields": {
+              "dispatchedQuantity": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 18,
+                    "scale": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "inboundMovementId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "itemVariantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "outboundMovementId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "quantity": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 18,
+                    "scale": 3
+                  }
+                }
+              },
+              "receivedQuantity": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 18,
+                    "scale": 3
+                  }
+                }
+              },
+              "transferId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "inboundMovement": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "inboundMovementId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "StockMovement",
+                  "namespace": "public"
+                }
+              },
+              "itemVariant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "itemVariantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ItemVariant",
+                  "namespace": "public"
+                }
+              },
+              "outboundMovement": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "outboundMovementId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "StockMovement",
+                  "namespace": "public"
+                }
+              },
+              "transfer": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "transferId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Transfer",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "dispatchedQuantity": {
+                  "column": "dispatchedQuantity"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "inboundMovementId": {
+                  "column": "inboundMovementId"
+                },
+                "itemVariantId": {
+                  "column": "itemVariantId"
+                },
+                "outboundMovementId": {
+                  "column": "outboundMovementId"
+                },
+                "quantity": {
+                  "column": "quantity"
+                },
+                "receivedQuantity": {
+                  "column": "receivedQuantity"
+                },
+                "transferId": {
+                  "column": "transferId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "transfer_items"
             }
           }
         }
@@ -2246,6 +2731,393 @@
                 ]
               },
               "uniques": []
+            },
+            "transfer_items": {
+              "columns": {
+                "dispatchedQuantity": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "default": {
+                    "kind": "literal",
+                    "value": "0.000"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 18,
+                    "scale": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "inboundMovementId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "itemVariantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "outboundMovementId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "quantity": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 18,
+                    "scale": 3
+                  }
+                },
+                "receivedQuantity": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "default": {
+                    "kind": "literal",
+                    "value": "0.000"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 18,
+                    "scale": 3
+                  }
+                },
+                "transferId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "transfer_items_itemVariantId_idx_6c8876dc"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "itemVariantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "transfer_items"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "item_variants"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "transfer_items_transferId_idx_2ecab561"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "transferId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "transfer_items"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "transfers"
+                  }
+                },
+                {
+                  "index": {
+                    "unique": [
+                      "inboundMovementId"
+                    ]
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "inboundMovementId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "transfer_items"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "stock_movements"
+                  }
+                },
+                {
+                  "index": {
+                    "unique": [
+                      "outboundMovementId"
+                    ]
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "outboundMovementId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "transfer_items"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "stock_movements"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "itemVariantId"
+                  ],
+                  "name": "transfer_items_itemVariantId_idx_6c8876dc",
+                  "prefix": "transfer_items_itemVariantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "transferId"
+                  ],
+                  "name": "transfer_items_transferId_idx_2ecab561",
+                  "prefix": "transfer_items_transferId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "inboundMovementId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "outboundMovementId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "transferId",
+                    "itemVariantId"
+                  ]
+                }
+              ]
+            },
+            "transfers": {
+              "checks": [
+                {
+                  "expression": "\"status\" IN ('DRAFT', 'DISPATCHED', 'RECEIVED')",
+                  "name": "transfers_status_check_91b4f970",
+                  "prefix": "transfers_status_check"
+                }
+              ],
+              "columns": {
+                "companyId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "destinationSiteId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "dispatchedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "dispatchedBy": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "receivedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "receivedBy": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "sourceSiteId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "DRAFT"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "TransferStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "transferNumber": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "transfers_companyId_idx_33acc5ed"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "companyId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "transfers"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "companies"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "transfers_destinationSiteId_idx_f4d971da"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "destinationSiteId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "transfers"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "sites"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "transfers_sourceSiteId_idx_56bd6821"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "sourceSiteId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "transfers"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "sites"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "companyId",
+                    "destinationSiteId",
+                    "status"
+                  ],
+                  "name": "transfers_companyId_destinationSiteId_status_idx_f8a36f71",
+                  "prefix": "transfers_companyId_destinationSiteId_status_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "companyId"
+                  ],
+                  "name": "transfers_companyId_idx_33acc5ed",
+                  "prefix": "transfers_companyId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "destinationSiteId"
+                  ],
+                  "name": "transfers_destinationSiteId_idx_f4d971da",
+                  "prefix": "transfers_destinationSiteId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "sourceSiteId"
+                  ],
+                  "name": "transfers_sourceSiteId_idx_56bd6821",
+                  "prefix": "transfers_sourceSiteId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "companyId",
+                    "transferNumber"
+                  ]
+                }
+              ]
             }
           },
           "valueSet": {
@@ -2255,6 +3127,14 @@
                 "SHOWROOM",
                 "YARD"
               ]
+            },
+            "TransferStatus": {
+              "kind": "valueSet",
+              "values": [
+                "DRAFT",
+                "DISPATCHED",
+                "RECEIVED"
+              ]
             }
           }
         },
@@ -2262,10 +3142,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "6167744e79da5f0f4e8902a8b5fcc7fe9c818e6c8421e2235c1c70df46ddfff8"
+    "storageHash": "ade017318d625efc20290212ab6e8f90acf4146746ab5472b1acbc1c82fc1b94"
   },
   "execution": {
-    "executionHash": "c70ea64005c63f0ee51de1655eabb33052379c421ca502d6bf6d63afab9865f8",
+    "executionHash": "00ee6e33c2cc16230f1f5415c05f6827a86731abc5b88f031824b057289560dc",
     "mutations": {
       "defaults": [
         {
@@ -2580,6 +3460,42 @@
           },
           "ref": {
             "entry": "stock_movements",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "transfer_items",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "transfers",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "transfers",
             "field": "id",
             "namespace": "public"
           }

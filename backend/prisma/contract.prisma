@@ -16,6 +16,7 @@ model Company {
   sites        Site[]
   staffRoles   StaffRole[]
   itemVariants ItemVariant[]
+  transfers    Transfer[]
 
   @@map("companies")
 }
@@ -36,6 +37,8 @@ model Site {
   locations      Location[]
   stockMovements StockMovement[]
   purchaseOrders PurchaseOrder[]
+  outgoingTransfers Transfer[] @relation("TransferSource")
+  incomingTransfers Transfer[] @relation("TransferDestination")
 
   @@unique([companyId, code])
   @@map("sites")
@@ -88,6 +91,7 @@ model ItemVariant {
   updatedAt          temporal.UpdatedAt
   stockMovements     StockMovement[]
   purchaseOrderLines PurchaseOrderLine[]
+  transferItems      TransferItem[]
 
   company            Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
@@ -106,6 +110,8 @@ model StockMovement {
   itemVariant   ItemVariant        @relation(fields: [itemVariantId], references: [id], onDelete: Restrict)
   site          Site               @relation(fields: [siteId], references: [id], onDelete: Restrict)
   receipt       Receipt?
+  transferOut   TransferItem? @relation("TransferOut")
+  transferIn    TransferItem? @relation("TransferIn")
 
   @@index([itemVariantId, siteId])
   @@map("stock_movements")
@@ -156,4 +162,52 @@ model Receipt {
   stockMovement         StockMovement                     @relation(fields: [stockMovementId], references: [id], onDelete: Restrict)
 
   @@map("receipts")
+}
+
+enum TransferStatus {
+  DRAFT
+  DISPATCHED
+  RECEIVED
+}
+
+model Transfer {
+  id                String         @id @onCreate(uuid())
+  companyId         String
+  transferNumber    String
+  sourceSiteId      String
+  destinationSiteId String
+  status            TransferStatus @default(DRAFT)
+  dispatchedBy      String?
+  receivedBy        String?
+  dispatchedAt      DateTime?
+  receivedAt        DateTime?
+  createdAt         temporal.CreatedAt
+
+  company           Company        @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  sourceSite        Site           @relation("TransferSource", fields: [sourceSiteId], references: [id], onDelete: Restrict)
+  destinationSite   Site           @relation("TransferDestination", fields: [destinationSiteId], references: [id], onDelete: Restrict)
+  items             TransferItem[]
+
+  @@unique([companyId, transferNumber])
+  @@index([companyId, destinationSiteId, status])
+  @@map("transfers")
+}
+
+model TransferItem {
+  id                  String        @id @onCreate(uuid())
+  transferId          String
+  itemVariantId       String
+  quantity            Decimal(precision: 18, scale: 3)
+  dispatchedQuantity  Decimal(precision: 18, scale: 3) @default(0)
+  receivedQuantity    Decimal(precision: 18, scale: 3) @default(0)
+  outboundMovementId  String?       @unique
+  inboundMovementId   String?       @unique
+
+  transfer            Transfer      @relation(fields: [transferId], references: [id], onDelete: Restrict)
+  itemVariant         ItemVariant   @relation(fields: [itemVariantId], references: [id], onDelete: Restrict)
+  outboundMovement    StockMovement? @relation("TransferOut", fields: [outboundMovementId], references: [id], onDelete: Restrict)
+  inboundMovement     StockMovement? @relation("TransferIn", fields: [inboundMovementId], references: [id], onDelete: Restrict)
+
+  @@unique([transferId, itemVariantId])
+  @@map("transfer_items")
 }
