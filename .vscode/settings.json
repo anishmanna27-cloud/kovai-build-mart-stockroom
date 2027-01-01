@@ -1,0 +1,8 @@
+{
+  "yaml.schemas": {
+    "./.vscode/postman-request.schema.json": [
+      "**/postman/collections/KovaiBuildMart/Add purchse.request.yaml",
+      "**/postman/collections/KovaiBuildMart/Get purchse.request.yaml"
+    ]
+  }
+}

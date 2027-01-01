@@ -1,7 +1,24 @@
 import express from "express";
 import { db, contract } from "./db.js";
+import { transfers } from "./transfers.js";
 const app = express();
 app.use(express.json());
+app.use(["/stock-on-hand", "/api/v1/transfers"], (req, res, next) => {
+  const origin = req.get("Origin");
+  res.vary("Origin");
+  if (origin && [
+    "https://stockroom-staging-web-xi8j.onrender.com",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+  ].includes(origin)) {
+    res.set("Access-Control-Allow-Origin", origin);
+    res.set("Access-Control-Allow-Headers", "Content-Type, x-company-id");
+    res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  }
+  if (req.method === "OPTIONS") { res.sendStatus(204); return; }
+  next();
+});
+app.use("/api/v1/transfers", transfers);
 const port = Number(process.env.PORT || 3000);
 app.get("/health", (_req, res) => res.json({ status: "ok" }));
 app.get("/db/health", async (_req, res) => {
@@ -54,15 +71,6 @@ app.post("/stock-movements", async (req, res) => {
 });
 
 app.get("/stock-on-hand", async (req, res) => {
-  const origin = req.get("Origin");
-  res.vary("Origin");
-  if (origin && [
-    "https://stockroom-staging-web-xi8j.onrender.com",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-  ].includes(origin)) {
-    res.set("Access-Control-Allow-Origin", origin);
-  }
   const callerCompanyId = req.get("x-company-id");
   if (typeof callerCompanyId !== "string" || !callerCompanyId.trim()) {
     res.status(401).json({ error: "x-company-id header is required" });
@@ -85,18 +93,25 @@ app.get("/stock-on-hand", async (req, res) => {
   if (site.companyId !== callerCompanyId.trim()) { res.status(403).json({ error: "Forbidden" }); return; }
   const item = await db.orm.public.ItemVariant.first({ id: itemVariantId });
   if (!item || item.companyId !== site.companyId) { res.status(404).json({ error: "Item variant not found" }); return; }
-  const result = await db.orm.public.StockMovement.where({
-    itemVariantId,
-    siteId,
-  }).aggregate((aggregate) => ({
-    stockOnHand: aggregate.sum("quantity"),
-  }));
-
-  res.json({
-    itemVariantId,
-    siteId,
-    stockOnHand: result.stockOnHand ?? "0",
+  const balances = await db.transaction(async tx => {
+    await tx.orm.public.Site.where({ id: siteId, companyId: site.companyId }).forUpdate().first();
+    const result = await tx.orm.public.StockMovement.where({ itemVariantId, siteId })
+      .aggregate(aggregate => ({ stockOnHand: aggregate.sum("quantity") }));
+    const incoming = await tx.orm.public.Transfer.where({
+      companyId: site.companyId, destinationSiteId: siteId, status: "DISPATCHED",
+    }).include("items").all();
+    let inTransit = 0n;
+    for (const transfer of incoming) {
+      for (const line of transfer.items) {
+        if (line.itemVariantId === itemVariantId) {
+          inTransit += toMilliUnits(line.dispatchedQuantity) - toMilliUnits(line.receivedQuantity);
+        }
+      }
+    }
+    return { stockOnHand: result.stockOnHand ?? "0", stockInTransit: fromMilliUnits(inTransit) };
   });
+
+  res.json({ itemVariantId, siteId, ...balances });
 });
 
 app.post("/api/v1/purchase-orders", async (req, res) => {

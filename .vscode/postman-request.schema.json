@@ -1,0 +1,13 @@
+{
+  "title": "Postman HTTP request",
+  "type": "object",
+  "required": ["$kind", "url", "method"],
+  "properties": {
+    "$kind": { "enum": ["http-request"] },
+    "url": { "type": ["string", "object"] },
+    "method": { "type": "string", "minLength": 1 },
+    "order": { "type": "number" },
+    "body": { "type": ["object", "string", "null"] },
+    "description": { "type": ["string", "object"] }
+  }
+}
