@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'7f1b552420720913c63dd1e57ba45420718a53d1b8da22e594fbfd0e47b74cc4'>;
+  StorageHashBase<'64dfe96fed4a14459dea34de79ec656943fd891af61256199d89baac5c06a219'>;
 export type ExecutionHash =
-  ExecutionHashBase<'6ef60a3ab673868d40860a6a874708697bdb2d5ee715773b7ccf6c003b844c67'>;
+  ExecutionHashBase<'7d409de41b231ceffe971e0e34c70fb92fab84728ed792168fd12b3874ed2361'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -291,6 +291,26 @@ type FieldTypeOverrides = {
           readonly input: 'SHOWROOM' | 'YARD';
         };
       };
+      readonly StockAdjustment: {
+        readonly status: {
+          readonly output: 'PENDING' | 'APPLIED' | 'REJECTED';
+          readonly input: 'PENDING' | 'APPLIED' | 'REJECTED';
+        };
+      };
+      readonly StockCount: {
+        readonly status: {
+          readonly output:
+            'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'COMPLETED' | 'CANCELLED';
+          readonly input:
+            'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'COMPLETED' | 'CANCELLED';
+        };
+      };
+      readonly StockCountLine: {
+        readonly status: {
+          readonly output: 'MATCHED' | 'DIFFERENCE';
+          readonly input: 'MATCHED' | 'DIFFERENCE';
+        };
+      };
       readonly Transfer: {
         readonly status: {
           readonly output: 'DRAFT' | 'DISPATCHED' | 'RECEIVED';
@@ -333,6 +353,26 @@ type ColumnTypeOverrides = {
     readonly sites: {
       readonly type: { readonly output: 'SHOWROOM' | 'YARD'; readonly input: 'SHOWROOM' | 'YARD' };
     };
+    readonly stock_adjustments: {
+      readonly status: {
+        readonly output: 'PENDING' | 'APPLIED' | 'REJECTED';
+        readonly input: 'PENDING' | 'APPLIED' | 'REJECTED';
+      };
+    };
+    readonly stock_count_lines: {
+      readonly status: {
+        readonly output: 'MATCHED' | 'DIFFERENCE';
+        readonly input: 'MATCHED' | 'DIFFERENCE';
+      };
+    };
+    readonly stock_counts: {
+      readonly status: {
+        readonly output:
+          'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'COMPLETED' | 'CANCELLED';
+        readonly input:
+          'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'COMPLETED' | 'CANCELLED';
+      };
+    };
     readonly transfers: {
       readonly status: {
         readonly output: 'DRAFT' | 'DISPATCHED' | 'RECEIVED';
@@ -369,9 +409,10 @@ export namespace Models {
     itemVariants: public_ItemVariant[];
     sites: public_Site[];
     staffRoles: public_StaffRole[];
+    stockCounts: public_StockCount[];
     transfers: public_Transfer[];
     readonly [RelationKeys]?:
-      'importBatches' | 'itemVariants' | 'sites' | 'staffRoles' | 'transfers';
+      'importBatches' | 'itemVariants' | 'sites' | 'staffRoles' | 'stockCounts' | 'transfers';
   };
   export type public_ImportBatch = {
     actorId: FieldOutputTypes['public']['ImportBatch']['actorId'];
@@ -419,10 +460,16 @@ export namespace Models {
     company: public_Company;
     importRows: public_ImportRow[];
     purchaseOrderLines: public_PurchaseOrderLine[];
+    stockCountLines: public_StockCountLine[];
     stockMovements: public_StockMovement[];
     transferItems: public_TransferItem[];
     readonly [RelationKeys]?:
-      'company' | 'importRows' | 'purchaseOrderLines' | 'stockMovements' | 'transferItems';
+      | 'company'
+      | 'importRows'
+      | 'purchaseOrderLines'
+      | 'stockCountLines'
+      | 'stockMovements'
+      | 'transferItems';
   };
   export type public_Location = {
     code: FieldOutputTypes['public']['Location']['code'];
@@ -488,6 +535,7 @@ export namespace Models {
     locations: public_Location[];
     outgoingTransfers: public_Transfer[];
     purchaseOrders: public_PurchaseOrder[];
+    stockCounts: public_StockCount[];
     stockMovements: public_StockMovement[];
     readonly [RelationKeys]?:
       | 'company'
@@ -495,6 +543,7 @@ export namespace Models {
       | 'locations'
       | 'outgoingTransfers'
       | 'purchaseOrders'
+      | 'stockCounts'
       | 'stockMovements';
   };
   export type public_StaffRole = {
@@ -509,6 +558,58 @@ export namespace Models {
     company: public_Company;
     readonly [RelationKeys]?: 'company';
   };
+  export type public_StockAdjustment = {
+    appliedAt: FieldOutputTypes['public']['StockAdjustment']['appliedAt'];
+    createdAt: FieldOutputTypes['public']['StockAdjustment']['createdAt'];
+    id: FieldOutputTypes['public']['StockAdjustment']['id'];
+    reason: FieldOutputTypes['public']['StockAdjustment']['reason'];
+    rejectionReason: FieldOutputTypes['public']['StockAdjustment']['rejectionReason'];
+    requestedBy: FieldOutputTypes['public']['StockAdjustment']['requestedBy'];
+    reviewedAt: FieldOutputTypes['public']['StockAdjustment']['reviewedAt'];
+    reviewedBy: FieldOutputTypes['public']['StockAdjustment']['reviewedBy'];
+    status: FieldOutputTypes['public']['StockAdjustment']['status'];
+    stockCountId: FieldOutputTypes['public']['StockAdjustment']['stockCountId'];
+    totalLines: FieldOutputTypes['public']['StockAdjustment']['totalLines'];
+    updatedAt: FieldOutputTypes['public']['StockAdjustment']['updatedAt'];
+    movements: public_StockMovement[];
+    stockCount: public_StockCount;
+    readonly [RelationKeys]?: 'movements' | 'stockCount';
+  };
+  export type public_StockCount = {
+    companyId: FieldOutputTypes['public']['StockCount']['companyId'];
+    countNumber: FieldOutputTypes['public']['StockCount']['countNumber'];
+    countedBy: FieldOutputTypes['public']['StockCount']['countedBy'];
+    createdAt: FieldOutputTypes['public']['StockCount']['createdAt'];
+    id: FieldOutputTypes['public']['StockCount']['id'];
+    notes: FieldOutputTypes['public']['StockCount']['notes'];
+    rejectionReason: FieldOutputTypes['public']['StockCount']['rejectionReason'];
+    reviewedAt: FieldOutputTypes['public']['StockCount']['reviewedAt'];
+    reviewedBy: FieldOutputTypes['public']['StockCount']['reviewedBy'];
+    siteId: FieldOutputTypes['public']['StockCount']['siteId'];
+    status: FieldOutputTypes['public']['StockCount']['status'];
+    submittedAt: FieldOutputTypes['public']['StockCount']['submittedAt'];
+    updatedAt: FieldOutputTypes['public']['StockCount']['updatedAt'];
+    adjustment: public_StockAdjustment | null;
+    company: public_Company;
+    lines: public_StockCountLine[];
+    site: public_Site;
+    readonly [RelationKeys]?: 'adjustment' | 'company' | 'lines' | 'site';
+  };
+  export type public_StockCountLine = {
+    countedQuantity: FieldOutputTypes['public']['StockCountLine']['countedQuantity'];
+    createdAt: FieldOutputTypes['public']['StockCountLine']['createdAt'];
+    differenceQuantity: FieldOutputTypes['public']['StockCountLine']['differenceQuantity'];
+    id: FieldOutputTypes['public']['StockCountLine']['id'];
+    itemVariantId: FieldOutputTypes['public']['StockCountLine']['itemVariantId'];
+    notes: FieldOutputTypes['public']['StockCountLine']['notes'];
+    status: FieldOutputTypes['public']['StockCountLine']['status'];
+    stockCountId: FieldOutputTypes['public']['StockCountLine']['stockCountId'];
+    systemQuantity: FieldOutputTypes['public']['StockCountLine']['systemQuantity'];
+    updatedAt: FieldOutputTypes['public']['StockCountLine']['updatedAt'];
+    itemVariant: public_ItemVariant;
+    stockCount: public_StockCount;
+    readonly [RelationKeys]?: 'itemVariant' | 'stockCount';
+  };
   export type public_StockMovement = {
     actorId: FieldOutputTypes['public']['StockMovement']['actorId'];
     createdAt: FieldOutputTypes['public']['StockMovement']['createdAt'];
@@ -517,14 +618,22 @@ export namespace Models {
     itemVariantId: FieldOutputTypes['public']['StockMovement']['itemVariantId'];
     quantity: FieldOutputTypes['public']['StockMovement']['quantity'];
     siteId: FieldOutputTypes['public']['StockMovement']['siteId'];
+    stockAdjustmentId: FieldOutputTypes['public']['StockMovement']['stockAdjustmentId'];
     importRow: public_ImportRow | null;
     itemVariant: public_ItemVariant;
     receipt: public_Receipt | null;
     site: public_Site;
+    stockAdjustment: public_StockAdjustment | null;
     transferIn: public_TransferItem | null;
     transferOut: public_TransferItem | null;
     readonly [RelationKeys]?:
-      'importRow' | 'itemVariant' | 'receipt' | 'site' | 'transferIn' | 'transferOut';
+      | 'importRow'
+      | 'itemVariant'
+      | 'receipt'
+      | 'site'
+      | 'stockAdjustment'
+      | 'transferIn'
+      | 'transferOut';
   };
   export type public_Transfer = {
     companyId: FieldOutputTypes['public']['Transfer']['companyId'];
@@ -573,6 +682,9 @@ export declare const models: {
     Receipt: Models.public_Receipt;
     Site: Models.public_Site;
     StaffRole: Models.public_StaffRole;
+    StockAdjustment: Models.public_StockAdjustment;
+    StockCount: Models.public_StockCount;
+    StockCountLine: Models.public_StockCountLine;
     StockMovement: Models.public_StockMovement;
     Transfer: Models.public_Transfer;
     TransferItem: Models.public_TransferItem;
@@ -1469,6 +1581,363 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly stock_adjustments: {
+              columns: {
+                readonly appliedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly reason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly rejectionReason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly requestedBy: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly reviewedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly reviewedBy: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'PENDING'>;
+                  };
+                  readonly many: false;
+                };
+                readonly stockCountId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly totalLines: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['stockCountId'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'stock_adjustments_status_idx_e98638ab';
+                  readonly prefix: 'stock_adjustments_status_idx';
+                  readonly columns: readonly ['status'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'stock_adjustments';
+                    readonly columns: readonly ['stockCountId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'stock_counts';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly stock_count_lines: {
+              columns: {
+                readonly countedQuantity: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 18; readonly scale: 3 };
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly differenceQuantity: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 18; readonly scale: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly itemVariantId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly notes: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly stockCountId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly systemQuantity: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 18; readonly scale: 3 };
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['stockCountId', 'itemVariantId'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'stock_count_lines_itemVariantId_idx_6c8876dc';
+                  readonly prefix: 'stock_count_lines_itemVariantId_idx';
+                  readonly columns: readonly ['itemVariantId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'stock_count_lines_stockCountId_idx_9675e8d5';
+                  readonly prefix: 'stock_count_lines_stockCountId_idx';
+                  readonly columns: readonly ['stockCountId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'stock_count_lines';
+                    readonly columns: readonly ['itemVariantId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'item_variants';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'stock_count_lines';
+                    readonly columns: readonly ['stockCountId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'stock_counts';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly stock_counts: {
+              columns: {
+                readonly companyId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly countNumber: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly countedBy: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly notes: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly rejectionReason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly reviewedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly reviewedBy: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly siteId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'DRAFT'>;
+                  };
+                  readonly many: false;
+                };
+                readonly submittedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['companyId', 'countNumber'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'stock_counts_companyId_idx_33acc5ed';
+                  readonly prefix: 'stock_counts_companyId_idx';
+                  readonly columns: readonly ['companyId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'stock_counts_companyId_siteId_status_idx_e78121f7';
+                  readonly prefix: 'stock_counts_companyId_siteId_status_idx';
+                  readonly columns: readonly ['companyId', 'siteId', 'status'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'stock_counts_siteId_idx_cabdc5ab';
+                  readonly prefix: 'stock_counts_siteId_idx';
+                  readonly columns: readonly ['siteId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'stock_counts';
+                    readonly columns: readonly ['companyId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'companies';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'stock_counts';
+                    readonly columns: readonly ['siteId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'sites';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly stock_movements: {
               columns: {
                 readonly actorId: {
@@ -1514,6 +1983,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly stockAdjustmentId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [{ readonly columns: readonly ['importRowId', 'siteId'] }];
@@ -1540,6 +2015,12 @@ type ContractBase = Omit<
                   readonly name: 'stock_movements_siteId_idx_cabdc5ab';
                   readonly prefix: 'stock_movements_siteId_idx';
                   readonly columns: readonly ['siteId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'stock_movements_stockAdjustmentId_idx_5d4545ca';
+                  readonly prefix: 'stock_movements_stockAdjustmentId_idx';
+                  readonly columns: readonly ['stockAdjustmentId'];
                   readonly unique: false;
                 },
               ];
@@ -1577,6 +2058,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'sites';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'stock_movements';
+                    readonly columns: readonly ['stockAdjustmentId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'stock_adjustments';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -1872,6 +2365,25 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['SHOWROOM', 'YARD'];
             };
+            readonly StockAdjustmentStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['PENDING', 'APPLIED', 'REJECTED'];
+            };
+            readonly StockCountLineStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['MATCHED', 'DIFFERENCE'];
+            };
+            readonly StockCountStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'DRAFT',
+                'PENDING_APPROVAL',
+                'APPROVED',
+                'REJECTED',
+                'COMPLETED',
+                'CANCELLED',
+              ];
+            };
             readonly TransferStatus: {
               readonly kind: 'valueSet';
               readonly values: readonly ['DRAFT', 'DISPATCHED', 'RECEIVED'];
@@ -1914,6 +2426,18 @@ type ContractBase = Omit<
     readonly staff_roles: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'StaffRole';
+    };
+    readonly stock_adjustments: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'StockAdjustment';
+    };
+    readonly stock_count_lines: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'StockCountLine';
+    };
+    readonly stock_counts: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'StockCount';
     };
     readonly stock_movements: {
       readonly namespace: 'public' & NamespaceId;
@@ -2003,6 +2527,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'StaffRole';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['companyId'];
+                };
+              };
+              readonly stockCounts: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StockCount';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -2304,6 +2839,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'PurchaseOrderLine';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['itemVariantId'];
+                };
+              };
+              readonly stockCountLines: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StockCountLine';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -2781,6 +3327,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['siteId'];
                 };
               };
+              readonly stockCounts: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StockCount';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['siteId'];
+                };
+              };
               readonly stockMovements: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -2882,6 +3439,360 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly StockAdjustment: {
+            readonly fields: {
+              readonly appliedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reason: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly rejectionReason: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly requestedBy: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reviewedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly reviewedBy: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly stockCountId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly totalLines: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly movements: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StockMovement';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['stockAdjustmentId'];
+                };
+              };
+              readonly stockCount: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StockCount';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['stockCountId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'stock_adjustments';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly appliedAt: { readonly column: 'appliedAt' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly reason: { readonly column: 'reason' };
+                readonly rejectionReason: { readonly column: 'rejectionReason' };
+                readonly requestedBy: { readonly column: 'requestedBy' };
+                readonly reviewedAt: { readonly column: 'reviewedAt' };
+                readonly reviewedBy: { readonly column: 'reviewedBy' };
+                readonly status: { readonly column: 'status' };
+                readonly stockCountId: { readonly column: 'stockCountId' };
+                readonly totalLines: { readonly column: 'totalLines' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly StockCount: {
+            readonly fields: {
+              readonly companyId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly countNumber: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly countedBy: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly notes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly rejectionReason: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reviewedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly reviewedBy: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly siteId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly submittedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly adjustment: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StockAdjustment';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['stockCountId'];
+                };
+              };
+              readonly company: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Company';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['companyId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly lines: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StockCountLine';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['stockCountId'];
+                };
+              };
+              readonly site: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Site' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['siteId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'stock_counts';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly companyId: { readonly column: 'companyId' };
+                readonly countNumber: { readonly column: 'countNumber' };
+                readonly countedBy: { readonly column: 'countedBy' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly notes: { readonly column: 'notes' };
+                readonly rejectionReason: { readonly column: 'rejectionReason' };
+                readonly reviewedAt: { readonly column: 'reviewedAt' };
+                readonly reviewedBy: { readonly column: 'reviewedBy' };
+                readonly siteId: { readonly column: 'siteId' };
+                readonly status: { readonly column: 'status' };
+                readonly submittedAt: { readonly column: 'submittedAt' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly StockCountLine: {
+            readonly fields: {
+              readonly countedQuantity: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 18; readonly scale: 3 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly differenceQuantity: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 18; readonly scale: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly itemVariantId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly notes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly stockCountId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly systemQuantity: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 18; readonly scale: 3 };
+                };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly itemVariant: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ItemVariant';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['itemVariantId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly stockCount: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StockCount';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['stockCountId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'stock_count_lines';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly countedQuantity: { readonly column: 'countedQuantity' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly differenceQuantity: { readonly column: 'differenceQuantity' };
+                readonly id: { readonly column: 'id' };
+                readonly itemVariantId: { readonly column: 'itemVariantId' };
+                readonly notes: { readonly column: 'notes' };
+                readonly status: { readonly column: 'status' };
+                readonly stockCountId: { readonly column: 'stockCountId' };
+                readonly systemQuantity: { readonly column: 'systemQuantity' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
           readonly StockMovement: {
             readonly fields: {
               readonly actorId: {
@@ -2914,6 +3825,10 @@ type ContractBase = Omit<
               };
               readonly siteId: {
                 readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly stockAdjustmentId: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
             };
@@ -2963,6 +3878,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly stockAdjustment: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StockAdjustment';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['stockAdjustmentId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly transferIn: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -2999,6 +3926,7 @@ type ContractBase = Omit<
                 readonly itemVariantId: { readonly column: 'itemVariantId' };
                 readonly quantity: { readonly column: 'quantity' };
                 readonly siteId: { readonly column: 'siteId' };
+                readonly stockAdjustmentId: { readonly column: 'stockAdjustmentId' };
               };
             };
           };
@@ -3260,6 +4188,32 @@ type ContractBase = Omit<
               { readonly name: 'YARD'; readonly value: 'YARD' },
             ];
           };
+          readonly StockAdjustmentStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'PENDING'; readonly value: 'PENDING' },
+              { readonly name: 'APPLIED'; readonly value: 'APPLIED' },
+              { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
+            ];
+          };
+          readonly StockCountLineStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'MATCHED'; readonly value: 'MATCHED' },
+              { readonly name: 'DIFFERENCE'; readonly value: 'DIFFERENCE' },
+            ];
+          };
+          readonly StockCountStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'DRAFT'; readonly value: 'DRAFT' },
+              { readonly name: 'PENDING_APPROVAL'; readonly value: 'PENDING_APPROVAL' },
+              { readonly name: 'APPROVED'; readonly value: 'APPROVED' },
+              { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
+              { readonly name: 'COMPLETED'; readonly value: 'COMPLETED' },
+              { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
+            ];
+          };
           readonly TransferStatus: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -3284,6 +4238,23 @@ type ContractBase = Omit<
           readonly SiteType: readonly [
             { readonly name: 'SHOWROOM'; readonly value: 'SHOWROOM' },
             { readonly name: 'YARD'; readonly value: 'YARD' },
+          ];
+          readonly StockAdjustmentStatus: readonly [
+            { readonly name: 'PENDING'; readonly value: 'PENDING' },
+            { readonly name: 'APPLIED'; readonly value: 'APPLIED' },
+            { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
+          ];
+          readonly StockCountLineStatus: readonly [
+            { readonly name: 'MATCHED'; readonly value: 'MATCHED' },
+            { readonly name: 'DIFFERENCE'; readonly value: 'DIFFERENCE' },
+          ];
+          readonly StockCountStatus: readonly [
+            { readonly name: 'DRAFT'; readonly value: 'DRAFT' },
+            { readonly name: 'PENDING_APPROVAL'; readonly value: 'PENDING_APPROVAL' },
+            { readonly name: 'APPROVED'; readonly value: 'APPROVED' },
+            { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
+            { readonly name: 'COMPLETED'; readonly value: 'COMPLETED' },
+            { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
           ];
           readonly TransferStatus: readonly [
             { readonly name: 'DRAFT'; readonly value: 'DRAFT' },
@@ -3595,6 +4566,117 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'staff_roles';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'stock_adjustments';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'stock_adjustments';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'stock_adjustments';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'stock_count_lines';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'stock_count_lines';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'stock_count_lines';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'stock_counts';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'stock_counts';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'stock_counts';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

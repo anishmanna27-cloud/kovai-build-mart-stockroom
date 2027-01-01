@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import Transfers from './Transfers'
+import StockCounts from './StockCounts'
 
 const api = (import.meta.env.VITE_API_URL || (import.meta.env.DEV
   ? 'http://localhost:3000'
@@ -70,6 +71,7 @@ export default function App() {
         </div>
       </section>
       <Transfers key={companyId} api={api} companyId={companyId} onChange={clearResult} />
+      <StockCounts api={api} companyId={companyId} onChange={clearResult} />
     </main>
   )
 }
