@@ -1,21 +1,29 @@
 import express from "express";
 import { db, contract } from "./db.js";
 import { transfers } from "./transfers.js";
+import { stockCounts } from "./stock-counts.js";
+
 const app = express();
 app.use(express.json());
-app.use(["/stock-on-hand", "/api/v1/transfers"], (req, res, next) => {
+app.use(["/stock-on-hand", "/api/v1/transfers", "/api/v1/stock-counts"], (req, res, next) => {
   const origin = req.get("Origin");
   res.vary("Origin");
-  if (origin && [
-    "https://stockroom-staging-web-xi8j.onrender.com",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-  ].includes(origin)) {
+  if (
+    origin &&
+    [
+      "https://stockroom-staging-web-xi8j.onrender.com",
+      "http://localhost:5173",
+      "http://127.0.0.1:5173",
+    ].includes(origin)
+  ) {
     res.set("Access-Control-Allow-Origin", origin);
     res.set("Access-Control-Allow-Headers", "Content-Type, x-company-id");
     res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   }
-  if (req.method === "OPTIONS") { res.sendStatus(204); return; }
+  if (req.method === "OPTIONS") {
+    res.sendStatus(204);
+    return;
+  }
   next();
 });
 app.use("/api/v1/transfers", transfers);
@@ -89,26 +97,48 @@ app.get("/stock-on-hand", async (req, res) => {
   }
 
   const site = await db.orm.public.Site.first({ id: siteId });
-  if (!site) { res.status(404).json({ error: "Site not found" }); return; }
-  if (site.companyId !== callerCompanyId.trim()) { res.status(403).json({ error: "Forbidden" }); return; }
+  if (!site) {
+    res.status(404).json({ error: "Site not found" });
+    return;
+  }
+  if (site.companyId !== callerCompanyId.trim()) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
   const item = await db.orm.public.ItemVariant.first({ id: itemVariantId });
-  if (!item || item.companyId !== site.companyId) { res.status(404).json({ error: "Item variant not found" }); return; }
-  const balances = await db.transaction(async tx => {
-    await tx.orm.public.Site.where({ id: siteId, companyId: site.companyId }).forUpdate().first();
-    const result = await tx.orm.public.StockMovement.where({ itemVariantId, siteId })
-      .aggregate(aggregate => ({ stockOnHand: aggregate.sum("quantity") }));
+  if (!item || item.companyId !== site.companyId) {
+    res.status(404).json({ error: "Item variant not found" });
+    return;
+  }
+  const balances = await db.transaction(async (tx) => {
+    await tx.orm.public.Site.where({ id: siteId, companyId: site.companyId })
+      .forUpdate()
+      .first();
+    const result = await tx.orm.public.StockMovement.where({
+      itemVariantId,
+      siteId,
+    }).aggregate((aggregate) => ({ stockOnHand: aggregate.sum("quantity") }));
     const incoming = await tx.orm.public.Transfer.where({
-      companyId: site.companyId, destinationSiteId: siteId, status: "DISPATCHED",
-    }).include("items").all();
+      companyId: site.companyId,
+      destinationSiteId: siteId,
+      status: "DISPATCHED",
+    })
+      .include("items")
+      .all();
     let inTransit = 0n;
     for (const transfer of incoming) {
       for (const line of transfer.items) {
         if (line.itemVariantId === itemVariantId) {
-          inTransit += toMilliUnits(line.dispatchedQuantity) - toMilliUnits(line.receivedQuantity);
+          inTransit +=
+            toMilliUnits(line.dispatchedQuantity) -
+            toMilliUnits(line.receivedQuantity);
         }
       }
     }
-    return { stockOnHand: result.stockOnHand ?? "0", stockInTransit: fromMilliUnits(inTransit) };
+    return {
+      stockOnHand: result.stockOnHand ?? "0",
+      stockInTransit: fromMilliUnits(inTransit),
+    };
   });
 
   res.json({ itemVariantId, siteId, ...balances });
@@ -316,3 +346,5 @@ app.get("/api/v1/purchase-orders/:id", async (req, res) => {
     })),
   });
 });
+
+app.use("/api/v1/stock-counts", stockCounts);

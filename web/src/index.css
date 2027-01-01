@@ -20,4 +20,11 @@ strong { display: block; font-size: 36px; overflow-wrap: anywhere }
 .transfer-record { border: 1px solid #dbe4e6; border-radius: 10px; padding: 16px; margin: 12px 0; overflow-wrap: anywhere }
 .transfer-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px }
 .transfer-item { margin: 12px 0; padding: 8px 0; border-bottom: 1px solid #dbe4e6; font-size: 14px }
+.count-table { display: grid; gap: 12px; margin: 18px 0 }
+.count-line { border: 1px solid #dbe4e6; border-radius: 10px; padding: 14px; text-align: left }
+.count-line.has-difference { border-color: #e0a43a; background: #fff9eb }
+.count-line strong, .count-line small { display: block }
+.count-line strong { font-size: 16px }
+.count-line small { color: #506570; margin: 4px 0 12px }
+.count-line span { color: #7b4f00; font-weight: 700 }
 h2 { margin-top: 28px; font-size: 20px }
