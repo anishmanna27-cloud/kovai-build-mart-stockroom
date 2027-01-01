@@ -8,6 +8,14 @@
       "model": "Company",
       "namespace": "public"
     },
+    "import_batches": {
+      "model": "ImportBatch",
+      "namespace": "public"
+    },
+    "import_rows": {
+      "model": "ImportRow",
+      "namespace": "public"
+    },
     "item_variants": {
       "model": "ItemVariant",
       "namespace": "public"
@@ -53,6 +61,44 @@
     "namespaces": {
       "public": {
         "enum": {
+          "ImportOutcome": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "LOADED",
+                "value": "LOADED"
+              },
+              {
+                "name": "CORRECTED",
+                "value": "CORRECTED"
+              },
+              {
+                "name": "SKIPPED",
+                "value": "SKIPPED"
+              }
+            ]
+          },
+          "ImportStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PENDING",
+                "value": "PENDING"
+              },
+              {
+                "name": "PROCESSING",
+                "value": "PROCESSING"
+              },
+              {
+                "name": "COMPLETED",
+                "value": "COMPLETED"
+              },
+              {
+                "name": "FAILED",
+                "value": "FAILED"
+              }
+            ]
+          },
           "SiteType": {
             "codecId": "pg/text@1",
             "members": [
@@ -144,6 +190,21 @@
               }
             },
             "relations": {
+              "importBatches": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "companyId"
+                  ]
+                },
+                "to": {
+                  "model": "ImportBatch",
+                  "namespace": "public"
+                }
+              },
               "itemVariants": {
                 "cardinality": "1:N",
                 "on": {
@@ -233,6 +294,276 @@
               "table": "companies"
             }
           },
+          "ImportBatch": {
+            "fields": {
+              "actorId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "companyId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "fileHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "fileName": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "ImportStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "company": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "companyId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Company",
+                  "namespace": "public"
+                }
+              },
+              "rows": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "batchId"
+                  ]
+                },
+                "to": {
+                  "model": "ImportRow",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "actorId": {
+                  "column": "actorId"
+                },
+                "companyId": {
+                  "column": "companyId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "fileHash": {
+                  "column": "fileHash"
+                },
+                "fileName": {
+                  "column": "fileName"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "import_batches"
+            }
+          },
+          "ImportRow": {
+            "fields": {
+              "batchId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "itemVariantId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "outcome": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "ImportOutcome",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "reason": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "rowNumber": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "sourceData": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "batch": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "batchId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ImportBatch",
+                  "namespace": "public"
+                }
+              },
+              "itemVariant": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "itemVariantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ItemVariant",
+                  "namespace": "public"
+                }
+              },
+              "movements": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "importRowId"
+                  ]
+                },
+                "to": {
+                  "model": "StockMovement",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "batchId": {
+                  "column": "batchId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "itemVariantId": {
+                  "column": "itemVariantId"
+                },
+                "outcome": {
+                  "column": "outcome"
+                },
+                "reason": {
+                  "column": "reason"
+                },
+                "rowNumber": {
+                  "column": "rowNumber"
+                },
+                "sourceData": {
+                  "column": "sourceData"
+                }
+              },
+              "namespaceId": "public",
+              "table": "import_rows"
+            }
+          },
           "ItemVariant": {
             "fields": {
               "brand": {
@@ -266,6 +597,20 @@
                   }
                 }
               },
+              "grade": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "hsnCode": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -294,10 +639,24 @@
                   "kind": "scalar"
                 }
               },
+              "rate": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
               "reorderLevel": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "size": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -340,6 +699,21 @@
                 },
                 "to": {
                   "model": "Company",
+                  "namespace": "public"
+                }
+              },
+              "importRows": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "itemVariantId"
+                  ]
+                },
+                "to": {
+                  "model": "ImportRow",
                   "namespace": "public"
                 }
               },
@@ -403,6 +777,12 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "grade": {
+                  "column": "grade"
+                },
+                "hsnCode": {
+                  "column": "hsnCode"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -415,8 +795,14 @@
                 "name": {
                   "column": "name"
                 },
+                "rate": {
+                  "column": "rate"
+                },
                 "reorderLevel": {
                   "column": "reorderLevel"
+                },
+                "size": {
+                  "column": "size"
                 },
                 "sku": {
                   "column": "sku"
@@ -1277,6 +1663,13 @@
                   "kind": "scalar"
                 }
               },
+              "importRowId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "itemVariantId": {
                 "nullable": false,
                 "type": {
@@ -1300,6 +1693,22 @@
               }
             },
             "relations": {
+              "importRow": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "importRowId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ImportRow",
+                  "namespace": "public"
+                }
+              },
               "itemVariant": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -1391,6 +1800,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "importRowId": {
+                  "column": "importRowId"
                 },
                 "itemVariantId": {
                   "column": "itemVariantId"
@@ -1846,6 +2258,243 @@
                 }
               ]
             },
+            "import_batches": {
+              "checks": [
+                {
+                  "expression": "\"status\" IN ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED')",
+                  "name": "import_batches_status_check_48358bb5",
+                  "prefix": "import_batches_status_check"
+                }
+              ],
+              "columns": {
+                "actorId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "companyId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "fileHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "fileName": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PENDING"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "ImportStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "import_batches_companyId_idx_33acc5ed"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "companyId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "import_batches"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "companies"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "companyId"
+                  ],
+                  "name": "import_batches_companyId_idx_33acc5ed",
+                  "prefix": "import_batches_companyId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "companyId",
+                    "fileHash"
+                  ]
+                }
+              ]
+            },
+            "import_rows": {
+              "checks": [
+                {
+                  "expression": "\"outcome\" IN ('LOADED', 'CORRECTED', 'SKIPPED')",
+                  "name": "import_rows_outcome_check_73435778",
+                  "prefix": "import_rows_outcome_check"
+                }
+              ],
+              "columns": {
+                "batchId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "itemVariantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "outcome": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "ImportOutcome",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "reason": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "rowNumber": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "sourceData": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "import_rows_batchId_idx_84d4b0b9"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "batchId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "import_rows"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "import_batches"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "import_rows_itemVariantId_idx_6c8876dc"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "itemVariantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "import_rows"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "item_variants"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "batchId"
+                  ],
+                  "name": "import_rows_batchId_idx_84d4b0b9",
+                  "prefix": "import_rows_batchId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "itemVariantId"
+                  ],
+                  "name": "import_rows_itemVariantId_idx_6c8876dc",
+                  "prefix": "import_rows_itemVariantId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "batchId",
+                    "rowNumber"
+                  ]
+                }
+              ]
+            },
             "item_variants": {
               "columns": {
                 "brand": {
@@ -1871,6 +2520,16 @@
                     "precision": 3
                   }
                 },
+                "grade": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "hsnCode": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1895,6 +2554,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "rate": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true
+                },
                 "reorderLevel": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -1903,6 +2567,11 @@
                     "value": 0
                   },
                   "nullable": false
+                },
+                "size": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "sku": {
                   "codecId": "pg/text@1",
@@ -2640,6 +3309,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "importRowId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "itemVariantId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -2657,6 +3331,26 @@
                 }
               },
               "foreignKeys": [
+                {
+                  "index": {
+                    "name": "stock_movements_importRowId_idx_c858069d"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "importRowId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "stock_movements"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "import_rows"
+                  }
+                },
                 {
                   "index": {
                     "name": "stock_movements_itemVariantId_idx_6c8876dc"
@@ -2701,6 +3395,14 @@
               "indexes": [
                 {
                   "columns": [
+                    "importRowId"
+                  ],
+                  "name": "stock_movements_importRowId_idx_c858069d",
+                  "prefix": "stock_movements_importRowId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "itemVariantId"
                   ],
                   "name": "stock_movements_itemVariantId_idx_6c8876dc",
@@ -2730,7 +3432,14 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "importRowId",
+                    "siteId"
+                  ]
+                }
+              ]
             },
             "transfer_items": {
               "columns": {
@@ -3121,6 +3830,23 @@
             }
           },
           "valueSet": {
+            "ImportOutcome": {
+              "kind": "valueSet",
+              "values": [
+                "LOADED",
+                "CORRECTED",
+                "SKIPPED"
+              ]
+            },
+            "ImportStatus": {
+              "kind": "valueSet",
+              "values": [
+                "PENDING",
+                "PROCESSING",
+                "COMPLETED",
+                "FAILED"
+              ]
+            },
             "SiteType": {
               "kind": "valueSet",
               "values": [
@@ -3142,10 +3868,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "ade017318d625efc20290212ab6e8f90acf4146746ab5472b1acbc1c82fc1b94"
+    "storageHash": "7f1b552420720913c63dd1e57ba45420718a53d1b8da22e594fbfd0e47b74cc4"
   },
   "execution": {
-    "executionHash": "00ee6e33c2cc16230f1f5415c05f6827a86731abc5b88f031824b057289560dc",
+    "executionHash": "6ef60a3ab673868d40860a6a874708697bdb2d5ee715773b7ccf6c003b844c67",
     "mutations": {
       "defaults": [
         {
@@ -3191,6 +3917,63 @@
           "ref": {
             "entry": "companies",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "import_batches",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "import_batches",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "import_batches",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "import_rows",
+            "field": "id",
             "namespace": "public"
           }
         },

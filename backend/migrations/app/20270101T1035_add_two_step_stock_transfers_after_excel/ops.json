@@ -1,0 +1,944 @@
+[
+  {
+    "id": "table.transfer_items",
+    "label": "Create table \"transfer_items\"",
+    "summary": "Creates table \"transfer_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "transfer_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"transfer_items\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"transfer_items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"transfer_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"transfer_items\"",
+        "sql": "CREATE TABLE \"public\".\"transfer_items\" (\n  \"dispatchedQuantity\" numeric(18,3) DEFAULT '0.000'::numeric(18,3) NOT NULL,\n  \"id\" text NOT NULL,\n  \"inboundMovementId\" text,\n  \"itemVariantId\" text NOT NULL,\n  \"outboundMovementId\" text,\n  \"quantity\" numeric(18,3) NOT NULL,\n  \"receivedQuantity\" numeric(18,3) DEFAULT '0.000'::numeric(18,3) NOT NULL,\n  \"transferId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"transfer_items\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"transfer_items\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"transfer_items\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.transfers",
+    "label": "Create table \"transfers\"",
+    "summary": "Creates table \"transfers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "transfers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"transfers\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"transfers\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"transfers\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"transfers\"",
+        "sql": "CREATE TABLE \"public\".\"transfers\" (\n  \"companyId\" text NOT NULL,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"destinationSiteId\" text NOT NULL,\n  \"dispatchedAt\" timestamptz(3),\n  \"dispatchedBy\" text,\n  \"id\" text NOT NULL,\n  \"receivedAt\" timestamptz(3),\n  \"receivedBy\" text,\n  \"sourceSiteId\" text NOT NULL,\n  \"status\" text DEFAULT 'DRAFT' NOT NULL,\n  \"transferNumber\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"transfers_status_check_91b4f970\" CHECK (\"status\" IN ('DRAFT', 'DISPATCHED', 'RECEIVED'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"transfers\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"transfers\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"transfers\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.transfer_items.transfer_items_inboundMovementId_key",
+    "label": "Add unique constraint on \"transfer_items\" (inboundMovementId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "transfer_items_inboundMovementId_key",
+        "table": "transfer_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"transfer_items_inboundMovementId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "transfer_items_inboundMovementId_key",
+          "public",
+          "\"public\".\"transfer_items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"transfer_items_inboundMovementId_key\" on \"transfer_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"transfer_items_inboundMovementId_key\"",
+        "sql": "ALTER TABLE \"public\".\"transfer_items\" ADD CONSTRAINT \"transfer_items_inboundMovementId_key\" UNIQUE (\"inboundMovementId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"transfer_items_inboundMovementId_key\" exists on (inboundMovementId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "transfer_items_inboundMovementId_key",
+          "public",
+          "\"public\".\"transfer_items\"",
+          "u",
+          "[\"inboundMovementId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.transfer_items.transfer_items_outboundMovementId_key",
+    "label": "Add unique constraint on \"transfer_items\" (outboundMovementId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "transfer_items_outboundMovementId_key",
+        "table": "transfer_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"transfer_items_outboundMovementId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "transfer_items_outboundMovementId_key",
+          "public",
+          "\"public\".\"transfer_items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"transfer_items_outboundMovementId_key\" on \"transfer_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"transfer_items_outboundMovementId_key\"",
+        "sql": "ALTER TABLE \"public\".\"transfer_items\" ADD CONSTRAINT \"transfer_items_outboundMovementId_key\" UNIQUE (\"outboundMovementId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"transfer_items_outboundMovementId_key\" exists on (outboundMovementId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "transfer_items_outboundMovementId_key",
+          "public",
+          "\"public\".\"transfer_items\"",
+          "u",
+          "[\"outboundMovementId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.transfer_items.transfer_items_transferId_itemVariantId_key",
+    "label": "Add unique constraint on \"transfer_items\" (transferId, itemVariantId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "transfer_items_transferId_itemVariantId_key",
+        "table": "transfer_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"transfer_items_transferId_itemVariantId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "transfer_items_transferId_itemVariantId_key",
+          "public",
+          "\"public\".\"transfer_items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"transfer_items_transferId_itemVariantId_key\" on \"transfer_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"transfer_items_transferId_itemVariantId_key\"",
+        "sql": "ALTER TABLE \"public\".\"transfer_items\" ADD CONSTRAINT \"transfer_items_transferId_itemVariantId_key\" UNIQUE (\"transferId\", \"itemVariantId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"transfer_items_transferId_itemVariantId_key\" exists on (transferId, itemVariantId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "transfer_items_transferId_itemVariantId_key",
+          "public",
+          "\"public\".\"transfer_items\"",
+          "u",
+          "[\"transferId\",\"itemVariantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.transfers.transfers_companyId_transferNumber_key",
+    "label": "Add unique constraint on \"transfers\" (companyId, transferNumber)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "transfers_companyId_transferNumber_key",
+        "table": "transfers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"transfers_companyId_transferNumber_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "transfers_companyId_transferNumber_key",
+          "public",
+          "\"public\".\"transfers\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"transfers_companyId_transferNumber_key\" on \"transfers\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"transfers_companyId_transferNumber_key\"",
+        "sql": "ALTER TABLE \"public\".\"transfers\" ADD CONSTRAINT \"transfers_companyId_transferNumber_key\" UNIQUE (\"companyId\", \"transferNumber\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"transfers_companyId_transferNumber_key\" exists on (companyId, transferNumber)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "transfers_companyId_transferNumber_key",
+          "public",
+          "\"public\".\"transfers\"",
+          "u",
+          "[\"companyId\",\"transferNumber\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.transfer_items.transfer_items_itemVariantId_idx_6c8876dc",
+    "label": "Create index \"transfer_items_itemVariantId_idx_6c8876dc\" on \"transfer_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "transfer_items_itemVariantId_idx_6c8876dc",
+        "table": "transfer_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"transfer_items_itemVariantId_idx_6c8876dc\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"transfer_items_itemVariantId_idx_6c8876dc\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"transfer_items_itemVariantId_idx_6c8876dc\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"transfer_items_itemVariantId_idx_6c8876dc\"",
+        "sql": "CREATE INDEX \"transfer_items_itemVariantId_idx_6c8876dc\" ON \"public\".\"transfer_items\" (\"itemVariantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"transfer_items_itemVariantId_idx_6c8876dc\" exists on \"transfer_items\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"transfer_items_itemVariantId_idx_6c8876dc\"",
+          "i",
+          "I",
+          "\"public\".\"transfer_items\"",
+          "btree",
+          "[\"itemVariantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.transfer_items.transfer_items_transferId_idx_2ecab561",
+    "label": "Create index \"transfer_items_transferId_idx_2ecab561\" on \"transfer_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "transfer_items_transferId_idx_2ecab561",
+        "table": "transfer_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"transfer_items_transferId_idx_2ecab561\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"transfer_items_transferId_idx_2ecab561\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"transfer_items_transferId_idx_2ecab561\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"transfer_items_transferId_idx_2ecab561\"",
+        "sql": "CREATE INDEX \"transfer_items_transferId_idx_2ecab561\" ON \"public\".\"transfer_items\" (\"transferId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"transfer_items_transferId_idx_2ecab561\" exists on \"transfer_items\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"transfer_items_transferId_idx_2ecab561\"",
+          "i",
+          "I",
+          "\"public\".\"transfer_items\"",
+          "btree",
+          "[\"transferId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.transfers.transfers_companyId_destinationSiteId_status_idx_f8a36f71",
+    "label": "Create index \"transfers_companyId_destinationSiteId_status_idx_f8a36f71\" on \"transfers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "transfers_companyId_destinationSiteId_status_idx_f8a36f71",
+        "table": "transfers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"transfers_companyId_destinationSiteId_status_idx_f8a36f71\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"transfers_companyId_destinationSiteId_status_idx_f8a36f71\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"transfers_companyId_destinationSiteId_status_idx_f8a36f71\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"transfers_companyId_destinationSiteId_status_idx_f8a36f71\"",
+        "sql": "CREATE INDEX \"transfers_companyId_destinationSiteId_status_idx_f8a36f71\" ON \"public\".\"transfers\" (\"companyId\", \"destinationSiteId\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"transfers_companyId_destinationSiteId_status_idx_f8a36f71\" exists on \"transfers\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"transfers_companyId_destinationSiteId_status_idx_f8a36f71\"",
+          "i",
+          "I",
+          "\"public\".\"transfers\"",
+          "btree",
+          "[\"companyId\",\"destinationSiteId\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.transfers.transfers_companyId_idx_33acc5ed",
+    "label": "Create index \"transfers_companyId_idx_33acc5ed\" on \"transfers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "transfers_companyId_idx_33acc5ed",
+        "table": "transfers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"transfers_companyId_idx_33acc5ed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"transfers_companyId_idx_33acc5ed\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"transfers_companyId_idx_33acc5ed\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"transfers_companyId_idx_33acc5ed\"",
+        "sql": "CREATE INDEX \"transfers_companyId_idx_33acc5ed\" ON \"public\".\"transfers\" (\"companyId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"transfers_companyId_idx_33acc5ed\" exists on \"transfers\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"transfers_companyId_idx_33acc5ed\"",
+          "i",
+          "I",
+          "\"public\".\"transfers\"",
+          "btree",
+          "[\"companyId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.transfers.transfers_destinationSiteId_idx_f4d971da",
+    "label": "Create index \"transfers_destinationSiteId_idx_f4d971da\" on \"transfers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "transfers_destinationSiteId_idx_f4d971da",
+        "table": "transfers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"transfers_destinationSiteId_idx_f4d971da\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"transfers_destinationSiteId_idx_f4d971da\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"transfers_destinationSiteId_idx_f4d971da\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"transfers_destinationSiteId_idx_f4d971da\"",
+        "sql": "CREATE INDEX \"transfers_destinationSiteId_idx_f4d971da\" ON \"public\".\"transfers\" (\"destinationSiteId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"transfers_destinationSiteId_idx_f4d971da\" exists on \"transfers\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"transfers_destinationSiteId_idx_f4d971da\"",
+          "i",
+          "I",
+          "\"public\".\"transfers\"",
+          "btree",
+          "[\"destinationSiteId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.transfers.transfers_sourceSiteId_idx_56bd6821",
+    "label": "Create index \"transfers_sourceSiteId_idx_56bd6821\" on \"transfers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "transfers_sourceSiteId_idx_56bd6821",
+        "table": "transfers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"transfers_sourceSiteId_idx_56bd6821\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"transfers_sourceSiteId_idx_56bd6821\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"transfers_sourceSiteId_idx_56bd6821\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"transfers_sourceSiteId_idx_56bd6821\"",
+        "sql": "CREATE INDEX \"transfers_sourceSiteId_idx_56bd6821\" ON \"public\".\"transfers\" (\"sourceSiteId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"transfers_sourceSiteId_idx_56bd6821\" exists on \"transfers\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"transfers_sourceSiteId_idx_56bd6821\"",
+          "i",
+          "I",
+          "\"public\".\"transfers\"",
+          "btree",
+          "[\"sourceSiteId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.transfer_items.transfer_items_itemVariantId_fkey",
+    "label": "Add foreign key \"transfer_items_itemVariantId_fkey\" on \"transfer_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "transfer_items_itemVariantId_fkey",
+        "table": "transfer_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"transfer_items_itemVariantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "transfer_items_itemVariantId_fkey",
+          "public",
+          "\"public\".\"transfer_items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"transfer_items_itemVariantId_fkey\" on \"transfer_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"transfer_items_itemVariantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"transfer_items\"\nADD CONSTRAINT \"transfer_items_itemVariantId_fkey\"\nFOREIGN KEY (\"itemVariantId\")\nREFERENCES \"public\".\"item_variants\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"transfer_items_itemVariantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "transfer_items_itemVariantId_fkey",
+          "public",
+          "\"public\".\"transfer_items\"",
+          "f",
+          "[\"itemVariantId\"]",
+          "\"public\".\"item_variants\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.transfer_items.transfer_items_transferId_fkey",
+    "label": "Add foreign key \"transfer_items_transferId_fkey\" on \"transfer_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "transfer_items_transferId_fkey",
+        "table": "transfer_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"transfer_items_transferId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "transfer_items_transferId_fkey",
+          "public",
+          "\"public\".\"transfer_items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"transfer_items_transferId_fkey\" on \"transfer_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"transfer_items_transferId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"transfer_items\"\nADD CONSTRAINT \"transfer_items_transferId_fkey\"\nFOREIGN KEY (\"transferId\")\nREFERENCES \"public\".\"transfers\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"transfer_items_transferId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "transfer_items_transferId_fkey",
+          "public",
+          "\"public\".\"transfer_items\"",
+          "f",
+          "[\"transferId\"]",
+          "\"public\".\"transfers\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.transfer_items.transfer_items_inboundMovementId_fkey",
+    "label": "Add foreign key \"transfer_items_inboundMovementId_fkey\" on \"transfer_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "transfer_items_inboundMovementId_fkey",
+        "table": "transfer_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"transfer_items_inboundMovementId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "transfer_items_inboundMovementId_fkey",
+          "public",
+          "\"public\".\"transfer_items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"transfer_items_inboundMovementId_fkey\" on \"transfer_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"transfer_items_inboundMovementId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"transfer_items\"\nADD CONSTRAINT \"transfer_items_inboundMovementId_fkey\"\nFOREIGN KEY (\"inboundMovementId\")\nREFERENCES \"public\".\"stock_movements\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"transfer_items_inboundMovementId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "transfer_items_inboundMovementId_fkey",
+          "public",
+          "\"public\".\"transfer_items\"",
+          "f",
+          "[\"inboundMovementId\"]",
+          "\"public\".\"stock_movements\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.transfer_items.transfer_items_outboundMovementId_fkey",
+    "label": "Add foreign key \"transfer_items_outboundMovementId_fkey\" on \"transfer_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "transfer_items_outboundMovementId_fkey",
+        "table": "transfer_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"transfer_items_outboundMovementId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "transfer_items_outboundMovementId_fkey",
+          "public",
+          "\"public\".\"transfer_items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"transfer_items_outboundMovementId_fkey\" on \"transfer_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"transfer_items_outboundMovementId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"transfer_items\"\nADD CONSTRAINT \"transfer_items_outboundMovementId_fkey\"\nFOREIGN KEY (\"outboundMovementId\")\nREFERENCES \"public\".\"stock_movements\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"transfer_items_outboundMovementId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "transfer_items_outboundMovementId_fkey",
+          "public",
+          "\"public\".\"transfer_items\"",
+          "f",
+          "[\"outboundMovementId\"]",
+          "\"public\".\"stock_movements\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.transfers.transfers_companyId_fkey",
+    "label": "Add foreign key \"transfers_companyId_fkey\" on \"transfers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "transfers_companyId_fkey",
+        "table": "transfers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"transfers_companyId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "transfers_companyId_fkey",
+          "public",
+          "\"public\".\"transfers\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"transfers_companyId_fkey\" on \"transfers\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"transfers_companyId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"transfers\"\nADD CONSTRAINT \"transfers_companyId_fkey\"\nFOREIGN KEY (\"companyId\")\nREFERENCES \"public\".\"companies\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"transfers_companyId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "transfers_companyId_fkey",
+          "public",
+          "\"public\".\"transfers\"",
+          "f",
+          "[\"companyId\"]",
+          "\"public\".\"companies\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.transfers.transfers_destinationSiteId_fkey",
+    "label": "Add foreign key \"transfers_destinationSiteId_fkey\" on \"transfers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "transfers_destinationSiteId_fkey",
+        "table": "transfers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"transfers_destinationSiteId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "transfers_destinationSiteId_fkey",
+          "public",
+          "\"public\".\"transfers\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"transfers_destinationSiteId_fkey\" on \"transfers\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"transfers_destinationSiteId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"transfers\"\nADD CONSTRAINT \"transfers_destinationSiteId_fkey\"\nFOREIGN KEY (\"destinationSiteId\")\nREFERENCES \"public\".\"sites\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"transfers_destinationSiteId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "transfers_destinationSiteId_fkey",
+          "public",
+          "\"public\".\"transfers\"",
+          "f",
+          "[\"destinationSiteId\"]",
+          "\"public\".\"sites\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.transfers.transfers_sourceSiteId_fkey",
+    "label": "Add foreign key \"transfers_sourceSiteId_fkey\" on \"transfers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "transfers_sourceSiteId_fkey",
+        "table": "transfers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"transfers_sourceSiteId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "transfers_sourceSiteId_fkey",
+          "public",
+          "\"public\".\"transfers\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"transfers_sourceSiteId_fkey\" on \"transfers\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"transfers_sourceSiteId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"transfers\"\nADD CONSTRAINT \"transfers_sourceSiteId_fkey\"\nFOREIGN KEY (\"sourceSiteId\")\nREFERENCES \"public\".\"sites\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"transfers_sourceSiteId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "transfers_sourceSiteId_fkey",
+          "public",
+          "\"public\".\"transfers\"",
+          "f",
+          "[\"sourceSiteId\"]",
+          "\"public\".\"sites\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]
